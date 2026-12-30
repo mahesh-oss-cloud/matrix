@@ -1,0 +1,40 @@
+[build-system]
+requires = ["hatchling>=1.27.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "matrixlab-toolkit"
+version = "0.2.0"
+description = "Matrix: host-side planning, evaluation, and operations for LLM and multimodal post-training."
+requires-python = ">=3.12"
+license = "LicenseRef-Halo"
+license-files = ["LICENSE", "APACHE-2.0.txt"]
+dependencies = []
+keywords = ["llm", "multimodal", "post-training", "evaluation", "gpu"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3 :: Only",
+    "Typing :: Typed",
+]
+
+[project.urls]
+Repository = "https://github.com/mahesh-oss-cloud/matrix"
+Documentation = "https://github.com/mahesh-oss-cloud/matrix/blob/main/human-docs/matrix.md"
+Issues = "https://github.com/mahesh-oss-cloud/matrix/issues"
+
+[project.scripts]
+matrix = "matrixlab.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/matrixlab"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/matrixlab/**", "tests/**", "LICENSE", "APACHE-2.0.txt", "pyproject.toml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+pythonpath = ["src"]
+addopts = "-ra"

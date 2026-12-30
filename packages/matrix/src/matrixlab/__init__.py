@@ -1,0 +1,22 @@
+"""Lightweight Matrix SDK for planning, evaluating and operating training runs."""
+
+from matrixlab.cloud import KubernetesJob, build_kubernetes_job
+from matrixlab.evaluation import compare, evaluate
+from matrixlab.hardware import probe_gpus
+from matrixlab.launch import build_launch_argv
+from matrixlab.planning import PlanningRequest, plan_training
+from matrixlab.runs import inspect_run, render_dashboard
+
+__version__ = "0.2.0"
+__all__ = [
+    "KubernetesJob",
+    "PlanningRequest",
+    "build_kubernetes_job",
+    "build_launch_argv",
+    "compare",
+    "evaluate",
+    "inspect_run",
+    "plan_training",
+    "probe_gpus",
+    "render_dashboard",
+]
