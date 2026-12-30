@@ -1,0 +1,48 @@
+name: Matrix SDK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'packages/matrix/**'
+      - '.github/workflows/matrix.yml'
+      - 'LICENSE'
+      - 'APACHE-2.0.txt'
+  pull_request:
+    paths:
+      - 'packages/matrix/**'
+      - '.github/workflows/matrix.yml'
+      - 'LICENSE'
+      - 'APACHE-2.0.txt'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.12', '3.13', '3.14']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '${{ matrix.python }}'
+      - name: Verify packaged license copies
+        run: |
+          cmp LICENSE packages/matrix/LICENSE
+          cmp APACHE-2.0.txt packages/matrix/APACHE-2.0.txt
+      - name: Install Matrix and locked test tools
+        run: |
+          pip install --no-deps ./packages/matrix
+          pip install "pytest==$(python .github/scripts/locked_version.py pytest)"
+      - name: Unit and integration tests
+        working-directory: packages/matrix
+        run: pytest -q
+      - name: Smoke-test installed CLI
+        run: |
+          matrix --version
+          matrix --help
+          matrix plan --parameters 1000000000 --hidden-size 2048 --layers 20 --sequence-length 1024 --gpu-memory-gib 24 --trainable-parameters 10000000

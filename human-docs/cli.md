@@ -1,6 +1,6 @@
 # The `halo` CLI
 
-> Modified for Matrix: added offline data and checkpoint tools.
+> Modified for Matrix. The primary host interface is the [Matrix CLI and SDK](matrix.md); this is the compatibility command inside the GPU image.
 
 The image ships a `halo` command with two verbs:
 

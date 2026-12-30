@@ -2,20 +2,21 @@
 
 > Modified for Matrix.
 
-Halo runs in a Docker (or rootless Podman) image with the full Python stack, including PyTorch 2.11
+The Matrix training engine runs in a Docker (or rootless Podman) image with the full Python stack, including PyTorch 2.11
 (CUDA 13), Transformers, TRL, Flash Attention, and DeepEP. Don't `pip install` the training stack on
 the host, since the compiled kernels only exist in the image.
 
-For a CLI and Python SDK on the host, install the launcher from this checkout. It checks
+For a CLI and Python SDK on the host, install Matrix from this checkout. The compatible launcher checks
 your setup and launches containers without compiling ML dependencies. Build the local training
 image before launching:
 
 ```bash
-pip install ./packages/whitehalo
-whitehalo doctor
+pip install ./packages/matrix ./packages/whitehalo
+matrix --help
+matrix hardware
 ```
 
-See [The `whitehalo` launcher and Python SDK](whitehalo.md) for the SDK, rootless Podman and the
+See the [Matrix SDK](matrix.md) and [compatible launcher](whitehalo.md) for planning, rootless Podman and the
 JSON mode for agents. The manual steps below do the same work with the repo and Docker directly.
 
 You need an NVIDIA driver R580 or newer on the host
@@ -48,43 +49,24 @@ as is, and the [LoRA recipe](../examples/sft/qwen3/qwen3-4b-ultrachat-lora.yaml)
 header. One person ran both on an RTX 3060, once each, and they peaked at 7.7 and 10.0 GiB
 ([#255](https://github.com/whitecircle/halo/issues/255)).
 
-For Matrix, build the training image from this checkout using the commands below.
-The following prebuilt images are upstream Halo releases, not this derivative:
+Build the Matrix training image from this checkout (no registry credentials needed):
 
 ```bash
-# Blackwell
-docker pull public.ecr.aws/whitecircle/halo:blackwell
-docker tag public.ecr.aws/whitecircle/halo:blackwell halo:blackwell
-
-# Hopper
-docker pull public.ecr.aws/whitecircle/halo:hopper
-docker tag public.ecr.aws/whitecircle/halo:hopper halo:hopper
+make build-blackwell     # or: make build-hopper
+docker tag halo:blackwell matrix:dev  # or tag halo:hopper
 ```
 
-Don't skip the retag, because this guide, the `make` targets and the compose files use the local
-name. They default to `halo:blackwell`. On Hopper, pass `IMAGE=halo:hopper` to `make` and set
-`TRAIN_IMAGE=halo:hopper` for compose.
+The build's compatibility tags are retained for existing recipes and `make` targets, which default
+to `halo:blackwell`. On Hopper, pass `IMAGE=halo:hopper` to `make` and set `TRAIN_IMAGE=halo:hopper`
+for compose. Use `matrix:dev` as the explicit local image for `matrix launch`.
 
-- `:blackwell` and `:hopper` track the latest release. `:blackwell-1.3.2` and
-  `:hopper-1.3.2` pin it.
-- There is no `latest` tag, so a Hopper host can't pull a Blackwell image by
-  mistake.
-- `:blackwell-1.3.2` is a 14.3 GB download and `:hopper-1.3.2` a 14.6 GB one. Unpacked,
-  the Blackwell image takes 30.6 GB of the disk that holds Docker's data directory.
-- The RL rollout servers are in the same repository, as `:vllm-0.32.0` and
-  `:sglang-0.5.22`, pinned as `:vllm-0.32.0-1.3.2` and `:sglang-0.5.22-1.3.2`.
-  Inkling 2's server is `:vllm-0.34.0rc1.dev1133`, pinned as `:vllm-0.34.0rc1.dev1133-1.3.2`.
+The original prebuilt registry images are upstream releases (not Matrix builds). Their versioned
+release tags and rollout images are documented in the [compatible launcher guide](whitehalo.md).
 
 A published image contains its release's dependencies, so use it with the checkout of that release's tag.
 `main` moves ahead of the published images between releases, and a checkout of `main` needs an image built
 from it. Mixing the two across the move to transformers 5.26.0 makes `import halo` fail in both directions:
 a checkout on that pin fails on a 1.3.0 image, and an older checkout fails on an image built on the pin.
-
-To build from source (no token or registry login):
-
-```bash
-make build-blackwell     # or: make build-hopper
-```
 
 The first build is slow because it compiles DeepEP from source in both images, plus DeepGEMM and
 Mixture-of-Kittens in the Blackwell one and Flash Attention in the Hopper one. Mixture-of-Kittens,

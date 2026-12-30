@@ -1,10 +1,10 @@
-# Halo user guide
+# Matrix user guide
 
-Halo is a distributed training toolkit for large language models. It is built on top of the
+Matrix is a distributed training toolkit for large language models. It is built on top of the
 HuggingFace stack (Transformers, TRL, Accelerate) and adds expert, context, tensor, expert-tensor
 and pipeline parallelism to native HuggingFace models.
 
-Halo covers supervised fine-tuning through asynchronous multi-turn RL, on dense models and the MoE
+Matrix covers supervised fine-tuning through asynchronous multi-turn RL, on dense models and the MoE
 families in the [Supported matrix](supported-matrix.md#model-families). You start with a HuggingFace
 model and end with a model that loads with `from_pretrained`.
 
@@ -14,9 +14,10 @@ maintain the repo, which is worth reading if you want to understand the mechanis
 
 ## Get started
 
+- [Matrix SDK and CLI](matrix.md): plan GPU memory, evaluate, monitor, recover, and prepare cloud jobs.
 - [Installation](installation.md): pull or build the image, start a container,
   set up `.env` and the caches.
-- [`whitehalo` launcher and SDK](whitehalo.md): `pip install whitehalo` if you want to launch from a
+- [Compatible runtime launcher](whitehalo.md): install from the checkout if you want to launch from a
   host without PyTorch, on Docker or rootless Podman. It runs preflight checks, sets up images and
   can be driven from Python or by an agent.
 - [Quickstart](quickstart.md): launch an example config and watch it train.
@@ -97,7 +98,7 @@ maintain the repo, which is worth reading if you want to understand the mechanis
 
 ## Contribute
 
-- [Contributing](contributing.md): the issue-first, approval-gated process and
+- [Contributing](contributing.md): the project contribution process and
   the bar a PR has to clear.
 - [AI tooling](ai-tooling.md): the repo-aware agent skills that ship with the
   images.

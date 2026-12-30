@@ -1,10 +1,10 @@
-# The `whitehalo` launcher and Python SDK
+# Compatible runtime launcher and Python SDK
 
 *Modified for Matrix: documented bind-mount destination validation.*
 
-For this derivative, install the SDK from the checkout with `pip install ./packages/whitehalo`
-and use a locally built runtime. The PyPI release and default downloaded Docker images belong
-to upstream Halo.
+Start with the [Matrix CLI and SDK](matrix.md) for the primary interface. Install this compatibility
+launcher from the checkout with `pip install ./packages/whitehalo` to run Matrix GPU jobs locally.
+The PyPI release, default `setup` behavior and downloaded Docker images belong to upstream Halo.
 
 `whitehalo` is the PyPI package that runs Halo's training jobs and tools inside
 its prebuilt container images. It needs Python 3.12 or newer and no PyTorch,
@@ -30,9 +30,8 @@ with no nested container.
 ## Install
 
 ```bash
-pip install whitehalo
-# or run one-off commands with uvx
-uvx whitehalo doctor
+pip install ./packages/whitehalo
+whitehalo doctor --image matrix:dev
 ```
 
 ## Check readiness and pull images

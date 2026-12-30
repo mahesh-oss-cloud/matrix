@@ -1,15 +1,15 @@
 <!-- Modified for Matrix; upstream: whitecircle/halo. -->
 # Matrix
 
-A source-available engineering toolkit for post-training large language and multimodal models.
+A source-available, end-to-end toolkit for post-training large language and multimodal models: plan, train, evaluate, recover and operate.
 
-[Quick start](#quick-start) · [Training methods](human-docs/training-methods/README.md) ·
+[Quick start](#quick-start) · [Matrix SDK](human-docs/matrix.md) · [Training methods](human-docs/training-methods/README.md) ·
 [Examples](examples/) · [Technical reference](agent-docs/README.md) · [Contributing](CONTRIBUTING.md)
 
 Matrix is an independent derivative of [Halo by White Circle](https://github.com/whitecircle/halo),
 based on Halo 1.3.2 at commit `f8424d3e40b592094a49a57fd72e05b75739a84f`.
-It retains the upstream training engine and its license, and adds tools for finding issues before
-a run and verifying artifacts after it. It is not affiliated with White Circle.
+It retains the upstream training engine and license, and adds a Matrix-native control plane for planning,
+launching, evaluating, recovering and monitoring post-training runs. It is not affiliated with White Circle.
 
 ## What you can train
 
@@ -26,7 +26,7 @@ The engine uses Hugging Face Transformers, TRL, and Accelerate with native PyTor
 context, tensor, expert-tensor and pipeline parallelism. See the [supported matrix](human-docs/supported-matrix.md)
 before selecting a model or a parallelism combination.
 
-## What's new in this derivative
+## What's new in Matrix
 
 - **Dataset preflight:** inspect local JSONL data before allocating GPUs. Catch malformed rows,
   invalid chat messages, missing assistant turns, bad media references and placeholder mismatches.
@@ -37,73 +37,68 @@ before selecting a model or a parallelism combination.
 - **Safer launcher planning:** detect conflicting container mounts before Docker or Podman starts a job.
   Repeated mounts of the same path honor the last access mode.
 
-These tools are tested independently of the training engine; the GPU training and benchmarks have
-not been rerun for this derivative.
+- **Matrix CLI and SDK:** lightweight `matrix` command and `matrixlab` Python API, with no PyTorch or CUDA dependencies.
+- **Memory and batch planning:** transparent estimates for replicated dense text SFT with exact batch scheduling and hardware detection.
+- **Reproducible evaluation:** paired baseline/candidate comparisons with exact match, token F1, dataset fingerprints and optional bootstrap intervals.
+- **Recovery and monitoring:** checkpoint inspection and offline HTML training dashboards, without loading tensors or automatically resuming.
+- **Cloud job planning:** persistent-storage-backed, bounded single-node Kubernetes GPU Job manifests, with no automatic cloud spend.
+
+The host-side tools are tested independently of the training engine. Estimates are not measured GPU peaks;
+training throughput, GPU correctness and cloud deployment have not been independently validated for Matrix.
 
 ## Quick start
 
-### Inspect data and checkpoints without GPUs
+### Install Matrix and plan a run
 
-Clone the repository and use Python 3.12:
+Clone the repository and use Python 3.12 or newer:
 
 ```bash
 git clone https://github.com/mahesh-oss-cloud/matrix.git
 cd matrix
+pip install ./packages/matrix
+matrix --help
 
-# Try a small synthetic record first.
-printf '%s\n' '{"prompt":[{"role":"user","content":"Hello"},{"role":"assistant","content":"Hi!"}]}' > /tmp/posttrain-demo.jsonl
-python scripts/before_training/dataset_preflight.py /tmp/posttrain-demo.jsonl
+# Try a synthetic dense model; use real parameters for your own model.
+matrix plan --parameters 1000000000 --hidden-size 2048 --layers 20 \
+  --sequence-length 1024 --gpu-memory-gib 24 --trainable-parameters 10000000
 
-# Inspect your own data if it uses the "messages" field.
-python scripts/before_training/dataset_preflight.py data/train.jsonl --conversation_field messages
-
-python scripts/after_training/checkpoint_manifest.py create \
-    --input_dir checkpoints/run/checkpoint-500 --output_path checkpoint-500.manifest.json
-
-python scripts/after_training/checkpoint_manifest.py verify \
-    --input_dir /path/to/copied/checkpoint-500 --manifest checkpoint-500.manifest.json
+# Validate your own dataset before launch.
+matrix dataset data/train.jsonl --conversation-field messages
 ```
 
-See [data validation](human-docs/data.md#check-local-jsonl-before-training) and
-[checkpoint integrity](human-docs/checkpoints.md#verify-checkpoint-transfers).
+### Train, evaluate and recover
 
-### Run training
-
-Build the upstream-compatible GPU runtime from **this checkout**. Published `whitehalo` PyPI packages and White Circle ECR images belong to upstream Halo.
+Build the GPU runtime from **this checkout** and install the compatible launcher:
 
 ```bash
-# B200/B300
-make build-blackwell
+pip install ./packages/whitehalo
+make build-blackwell     # for Hopper: make build-hopper
+docker tag halo:blackwell matrix:dev  # use the compatibility image built locally
 
-# H100/H200 instead
-make build-hopper
+# Offline launch plan. Add --check for the launcher's preflight, --execute to start training.
+matrix launch sft examples/sft/qwen3/qwen3-4b-ultrachat-lora.yaml \
+  --image matrix:dev --gpus 1 --override report_to=none
 
-cp .env.example .env
-make train METHOD=sft CONFIG=examples/sft/qwen3/qwen3-4b-ultrachat-lora.yaml NPROC=1
+# Evaluate saved model predictions and view a recorded training run.
+matrix evaluate candidate.jsonl --baseline baseline.jsonl --bootstrap-samples 1000 --seed 42
+matrix status checkpoints/my-run
+matrix dashboard checkpoints/my-run --output run-report.html
+matrix checkpoint create --directory checkpoints/my-run/checkpoint-500 --manifest checkpoint.json
 ```
 
-For Hopper, add `IMAGE=halo:hopper` to `make train`. Check
-[Installation](human-docs/installation.md) for NVIDIA drivers, GPU requirements, cache and disk
-setup. Add `EXTRA="--report_to=none"` when running without Weights & Biases credentials.
+See the [Matrix SDK and CLI guide](human-docs/matrix.md) for memory estimates, data formats, exact
+resume review, and Kubernetes job planning. See [Installation](human-docs/installation.md) for the
+runtime's NVIDIA drivers, hardware compatibility, and storage requirements.
 
-Inside the locally built container, the compatible engine CLI is still called `halo`:
-
-```bash
-halo launch --list
-halo launch sft examples/sft/qwen3/qwen3-4b-ultrachat-lora.yaml
-halo launch sft examples/sft/qwen3_5/qwen3.5-35b-a3b-ultrachat-ep.yaml -n 8
-halo run --list
-```
-
-You can install the lightweight launcher from this checkout with
-`pip install ./packages/whitehalo`. Use local images to run the derivative; the existing
-`whitehalo setup` command targets upstream distributions.
+Existing engine imports, `halo` container commands, and the `whitehalo` launcher are compatibility
+interfaces; their upstream prebuilt images and published package are not Matrix releases.
 
 ## Documentation
 
 | Guide | What it covers |
 | --- | --- |
 | [Start here](human-docs/README.md) | Installation, configuration and training guides |
+| [Matrix SDK and CLI](human-docs/matrix.md) | Memory planning, evaluation, monitoring and cloud job export |
 | [Choosing a method](human-docs/choosing-a-method.md) | Data requirements and objectives |
 | [CLI](human-docs/cli.md) | Training, inference and data/checkpoint tools |
 | [Launcher and SDK](human-docs/whitehalo.md) | Host-side job planning |
@@ -118,7 +113,8 @@ You can install the lightweight launcher from this checkout with
 | `halo/` | Upstream-compatible model, trainer and distributed engine |
 | `examples/` | Training recipes organized by method and family |
 | `scripts/` | Training commands, offline validation, inference and checkpoint tools |
-| `packages/whitehalo/` | Lightweight launcher and Python SDK |
+| `packages/matrix/` | Matrix-native CLI and Python SDK |
+| `packages/whitehalo/` | Compatibility runtime launcher |
 | `tests/` | CPU and GPU regression tests |
 | `human-docs/`, `agent-docs/` | User and technical documentation |
 
@@ -133,11 +129,11 @@ Start with a reproducible issue or a focused pull request. Read [CONTRIBUTING.md
 for tests, reviews, and disclosures when using AI assistance.
 
 Suggested work: reproduce the GPU test matrix, extend preflight to preference and RL datasets,
-add reproducible evaluation comparisons, and improve documentation for first-time multimodal runs.
+extend evaluation to task-specific metrics, and improve first-time multimodal runs.
 
 ## Acknowledgments
 
-Halo builds on open-source work, in particular:
+Matrix retains engineering from its upstream project and builds on open-source work, in particular:
 
 - **[Hugging Face](https://huggingface.co)**: Transformers, TRL, Accelerate, Datasets, and PEFT.
 - **[Liger Kernel](https://github.com/linkedin/Liger-Kernel)**: fused cross-entropy, SwiGLU, and RMSNorm.
