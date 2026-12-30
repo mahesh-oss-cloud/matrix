@@ -1,5 +1,7 @@
 # Checkpoints
 
+> Modified for PostTrain Lab: added transfer verification.
+
 A run saves standard HuggingFace checkpoints to `output_dir` on the cadence you set with
 `save_strategy` and `save_steps`. Every mode (FSDP2, EP, TP, CP, PP and their combinations) saves a
 checkpoint that `from_pretrained` can load, except for the opt-in sharded EP save, a PP save on
@@ -104,6 +106,28 @@ sharded EP save until you run `merge-ep-shards`. Only `merge-ep-shards` and `mer
 the optimizer shards. See the
 [Scripts reference](../agent-docs/reference/scripts-reference.md#post-training-scripts) ↗ for the
 flags and input guards.
+
+## Verify checkpoint transfers
+
+For a completed, quiescent checkpoint, create a SHA-256 manifest before transferring it, then
+verify the destination against the trusted original manifest. This reads each regular file
+once, including model, configuration, adapter and optimizer files. It does not load tensors,
+validate their numerical quality or establish that a checkpoint is resumable.
+
+Run from the checkout with Python 3.12; no training image or dependencies are needed:
+
+```bash
+python scripts/after_training/checkpoint_manifest.py create \
+    --input_dir checkpoints/run/checkpoint-500 --output_path checkpoint-500.manifest.json
+
+python scripts/after_training/checkpoint_manifest.py verify \
+    --input_dir /path/to/copied/checkpoint-500 --manifest checkpoint-500.manifest.json
+```
+
+Keep the manifest outside the checkpoint directory, and do not move or write files during hashing.
+Copy symlink-based snapshots into a regular directory first. Verification emits JSON and exits
+with 0 when files match, 1 for missing, unexpected or changed files, and 2 for an unreadable or
+malformed input.
 
 ## Serving the result
 

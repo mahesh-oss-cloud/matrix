@@ -1,8 +1,11 @@
 """Pure, side-effect-free command planner for Docker, rootless/rootful Podman, and in-container direct mode."""
 
+# Modified in this derivative: reject conflicting bind mounts before container launch.
+
 from __future__ import annotations
 
 import os
+import posixpath
 import shutil
 from collections.abc import Mapping
 from pathlib import Path
@@ -71,13 +74,25 @@ class _ContainerLabel(msgspec.Struct, frozen=True, kw_only=True, forbid_unknown_
 
 
 def _dedupe_mounts(mounts: list[BindMount]) -> tuple[BindMount, ...]:
-    """Deduplicate mounts by ``(host, container)``, letting later explicit entries override earlier ones."""
-    latest: dict[tuple[Path, Path], BindMount] = {}
+    """Deduplicate one source per destination and let later entries override its access mode."""
+    latest: dict[Path, BindMount] = {}
     for mount in mounts:
-        key = (mount.host_path, mount.container_path)
-        if key in latest:
-            del latest[key]
-        latest[key] = mount
+        if not mount.container_path.is_absolute():
+            raise InvalidRequestError(
+                f"Bind mount destination must be an absolute container path: {mount.container_path}",
+                hint="Use --mount HOST:/absolute/container/path.",
+            )
+        # Container paths use POSIX semantics even when planning against a remote daemon.
+        destination = Path("/" + posixpath.normpath(mount.container_path.as_posix()).lstrip("/"))
+        previous = latest.get(destination)
+        if previous is not None:
+            if previous.host_path != mount.host_path:
+                raise InvalidRequestError(
+                    f"Conflicting bind mounts at {destination}: {previous.host_path} and {mount.host_path}",
+                    hint="Use a different container destination for each host path.",
+                )
+            del latest[destination]
+        latest[destination] = msgspec.structs.replace(mount, container_path=destination)
     return tuple(latest.values())
 
 

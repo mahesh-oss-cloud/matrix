@@ -1,30 +1,22 @@
+<!-- Modified for PostTrain Lab. -->
 # Security Policy
 
 ## Reporting a vulnerability
 
-Please report security issues **privately**. Do not open a public issue for a
-vulnerability.
+Report security vulnerabilities privately using the repository's
+[private vulnerability reporting](https://github.com/mahesh-oss-cloud/posttrain-lab/security/advisories)
+when enabled. If it is unavailable, contact the repository maintainer privately before disclosing
+exploit details. Do not open a public issue containing credentials, exploit details or private data.
 
-- Use GitHub's [private vulnerability reporting](https://docs.github.com/en/code-security/security-advisories/guidance-on-reporting-and-writing-information-about-vulnerabilities/privately-reporting-a-security-vulnerability)
-  ("Report a vulnerability" under the repository's **Security** tab), or
-- email **halo@whitecircle.ai**.
-
-We aim to acknowledge a report within a few business days and will coordinate a fix and
-disclosure timeline with you.
+For a vulnerability specific to upstream Halo, see its
+[security policy](https://github.com/whitecircle/halo/security/policy).
 
 ## Supported versions
 
-Halo is released as Docker images plus this source repository. Security fixes target the
-`main` branch and the most recent image tags.
+Security fixes for PostTrain Lab target this repository's main branch. Published upstream images
+are maintained by their respective publishers.
 
 ## Secrets hygiene
 
-This repository must never contain credentials. The following are gitignored and must
-**never** be committed:
-
-- `keys/`: signing keys and any private keys
-- `.env`: `WANDB_API_KEY`, `HF_TOKEN`, API keys
-- `*.pem`: certificates and private keys
-
-If you believe a secret was committed, rotate it immediately and contact the maintainers.
-Removing it from history is not enough.
+Never commit `.env`, `keys/`, private certificates, tokens or passwords. Rotate any exposed
+secret immediately; removing it from the visible files is not enough.

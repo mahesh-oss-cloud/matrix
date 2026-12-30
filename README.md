@@ -1,453 +1,139 @@
-<p align="center">
-    <img src="/logo.png" height="100" alt="Halo logo: a white ring on black">
-    <h3 align="center">Halo</h3>
-</p>
+<!-- Modified for PostTrain Lab; upstream: whitecircle/halo. -->
+# PostTrain Lab
 
-<p align="center">
-  Frontier-Lab Training for Everyone
-</p>
+A source-available engineering toolkit for post-training large language and multimodal models.
 
-<p align="center">
-  <a href="https://whitecircle.com/halo"><strong>Read more</strong></a> ·
-  <a href="https://whitecircle.com/halo/docs"><strong>Docs</strong></a> ·
-  <a href="https://pypi.org/project/whitehalo/"><strong>PyPI (<code>whitehalo</code>)</strong></a> ·
-  <a href="examples/"><strong>Examples</strong></a> ·
-  <a href="https://whitecircle.com/halo/docs/performance"><strong>Benchmarks</strong></a>
-</p>
+[Quick start](#quick-start) · [Training methods](human-docs/training-methods/README.md) ·
+[Examples](examples/) · [Technical reference](agent-docs/README.md) · [Contributing](CONTRIBUTING.md)
 
-<br/>
+PostTrain Lab is an independent derivative of [Halo by White Circle](https://github.com/whitecircle/halo),
+based on Halo 1.3.2 at commit `f8424d3e40b592094a49a57fd72e05b75739a84f`.
+It retains the upstream training engine and its license, and adds tools for finding issues before
+a run and verifying artifacts after it. It is not affiliated with White Circle.
 
-## What is Halo
+## What you can train
 
-Halo is an open-source framework from [White Circle](https://whitecircle.com) for training large language and multimodal models. It covers pre-training, SFT, preference optimization, distillation, reward, classification and embedding models, and asynchronous multi-turn RL.
+| Method | Use case |
+| --- | --- |
+| Supervised fine-tuning (SFT, LoRA, QLoRA) | Adapt text and supported vision/audio models to demonstrations |
+| Preference optimization (DPO, SMPO, KTO) | Learn from preferences and feedback |
+| GRPO (offline, online, asynchronous environments) | Train policies with scalar or verifiable rewards |
+| Distillation | Learn from teacher or self-generated targets |
+| Reward, classification and embedding models | Train evaluators, classifiers and representations |
+| Pre-training | Train a model from scratch with the same engine |
 
-The same codebase runs on a single GPU or across multiple nodes, with expert, context, tensor, expert-tensor and pipeline parallelism (EP, CP, TP, ETP, PP), FSDP2, fused kernels, BF16 training and distributed rollouts.
+The engine uses Hugging Face Transformers, TRL, and Accelerate with native PyTorch FSDP2, expert,
+context, tensor, expert-tensor and pipeline parallelism. See the [supported matrix](human-docs/supported-matrix.md)
+before selecting a model or a parallelism combination.
 
-Halo trains Hugging Face models directly, and the checkpoints still load with `from_pretrained`. The EP layer a MoE family adds is under 90 lines for every family except Muse Spark, at 92, and GPT-OSS, at 168 ([Model Integration Cost](human-docs/model-integration-cost.md)).
+## What's new in this derivative
 
-On 8× B300, Halo 1.2.0 trains Qwen3.6-35B-A3B on packed 64k and 128k rows at 1.10–1.12× Megatron Bridge, 1.47× TRL 1.17.1 and 1.9–2.0× NeMo AutoModel 0.7.0, and Qwen3.5-122B-A10B at 1.50× TRL and 1.7–1.9× NeMo. It is 11.5% slower than a tuned Megatron on dense Qwen3.5-9B at 64k ([Benchmarks](#benchmarks)). Against Halo 1.1.0, it runs 1.11–2.07× as fast on the twelve shapes benchmarked.
+- **Dataset preflight:** inspect local JSONL data before allocating GPUs. Catch malformed rows,
+  invalid chat messages, missing assistant turns, bad media references and placeholder mismatches.
+  Reports contain line numbers and issue codes; training examples stay local.
+- **Checkpoint integrity manifests:** generate SHA-256 manifests for completed artifacts and verify
+  every file after moving a model between machines or storage. Results list missing, unexpected and
+  changed files.
+- **Safer launcher planning:** detect conflicting container mounts before Docker or Podman starts a job.
+  Repeated mounts of the same path honor the last access mode.
 
-`Pre- & Post-Training` · `EP / CP / TP / ETP / PP` ·
-`Multi-Node` · `Verifiable & Multi-Turn RL` · `FA4 + Liger + Grouped GEMM` · `Full BF16`
-
-<br/>
-
-## Why Halo
-
-- Trainers subclass Hugging Face or TRL trainers, and checkpoints stay standard SafeTensors.
-
-- Halo adds parallelism to the model you already have. It doesn't have a second, distributed copy of the model code. EP wraps the MoE blocks, CP wraps attention, and TP and ETP shard weights in place.
-
-- The distributed stack is built on PyTorch, using FSDP2, DTensor, and DeviceMesh for the primitives, and DeepEP for the all-to-all communication in Expert Parallelism.
-
-- EP, CP, TP, ETP and PP each have their own setting, and Halo rejects unsupported combinations at config time ([Parallelism](#parallelism)).
-
-- Pre-training, SFT, preference optimization, distillation, and RL use the same parallelism and checkpointing code, so you don't have to write your own distributed implementation for a new method.
-
-- SFT can also train the multi-token-prediction (MTP) head that ships with a release for speculative decoding. You can train it beside a fine-tune or over a frozen trunk ([MTP heads](agent-docs/optimization/mtp-heads.md)).
-
-- Halo comes with DeepEP V2, FlashAttention 4, Liger, Grouped GEMM, padding-free and tree packing, AdamWBF16, and family kernels for GLM-5 Next, DeepSeek-V4, Qwen3.8-Flash-Next, Qwen4-35B-A3B, Inkling 2 and Muse Spark. It also has fallbacks for Hopper and older GPUs.
-
-- RL is asynchronous: training and rollout serving run in separate processes. Multi-turn environment rollouts run as Ray actors against vLLM or SGLang servers, and the trainer pushes updated weights to them over native NCCL. The training side is still plain Transformers, with no Megatron backend or veRL dependency. See [Async GRPO with Environments](human-docs/training-methods/async-grpo-environments.md).
-
-<br/>
-
-## Latest updates
-
-<!-- Newest first, a few lines per entry. The details of a release belong in its release notes. -->
-
-Each release's full notes, with its breaking changes and upgrade steps, are on
-[GitHub Releases](https://github.com/whitecircle/halo/releases).
-
-- **2026-12-27 — Halo 1.3.2.** SFT trains Gemma 4 12B on [audio rows](agent-docs/models/gemma4.md#audio-rows) and
-  dense models with LoRA under tensor parallelism. Teacher distillation compares two tokenizers entry by entry where
-  they agree, the nvfp4 export can carry calibrated input scales, and Mistral Small 4 trains from its FP8 release
-  without a conversion. Environment GRPO no longer loses episodes to an HTTP 400 on Mistral templates
-  ([release notes](https://github.com/whitecircle/halo/releases/tag/v1.3.2)).
-- **2026-12-20 — Halo Competition.** The competition ran Dec 1–13 across 24 tracks and offered $250k in cash prizes,
-  with more than 1,500 submissions ([see the winners](https://whitecircle.com/halo/competition/submissions?winners=1)).
-  The [`competition`](https://github.com/whitecircle/halo/tree/competition) branch contains the code participants
-  started from.
-- **2026-12-09 — Halo 1.3.1.** This release adds [Qwen4-35B-A3B](agent-docs/models/qwen4_exp.md#qwen4-35b-a3b) as
-  an experimental family. Meta's [Muse Glimmer](agent-docs/models/muse-glimmer.md) 30B can be trained in full or
-  with LoRA, and [Muse Spark](agent-docs/models/muse-spark.md) Open with LoRA on its attention. Environment GRPO
-  can grade code in [Daytona](human-docs/daytona.md) sandboxes. The trainer moves to Transformers 5.26.0, and
-  Qwen3.5 and related models no longer stop at the first backward on H100 and H200
-  ([release notes](https://github.com/whitecircle/halo/releases/tag/v1.3.1)).
-- **2026-12-01 — Halo 1.3.0.** A synchronous GRPO step on Qwen3.5-35B-A3B over two 8× B300 nodes takes 0.137 s per
-  1k response tokens against Miles v0.1.3's 0.176
-  ([GRPO against Miles](agent-docs/optimization/throughput-benchmarks.md#grpo-against-miles)). It also adds LoRA over
-  Inkling 2's frozen quantized experts and the [`whitehalo`](human-docs/whitehalo.md) launcher on PyPI
-  ([release notes](https://github.com/whitecircle/halo/releases/tag/v1.3.0)).
-- **2026-11-04 — Halo 1.2.0.** Training steps are 1.11× to 2.07× faster than in 1.1.0 on all twelve shapes
-  benchmarked against it. It also adds pipeline parallelism, tree packing, MTP head training and three model
-  families ([benchmarks](human-docs/performance.md),
-  [release notes](https://github.com/whitecircle/halo/releases/tag/v1.2.0)).
-- **2026-10-11 — Halo 1.1.0.** Faster MoE training, exact resume and more reliable async RL
-  ([release notes](https://github.com/whitecircle/halo/releases/tag/v1.1.0)).
-- **2026-08-20 — Halo 1.0.0.** First public release: EP / CP / TP / ETP on native HuggingFace models, 15 MoE
-  families and pre-training through multi-turn RL with vLLM or SGLang rollouts
-  ([release notes](https://github.com/whitecircle/halo/releases/tag/v1.0.0)).
-
-<br/>
+These tools are tested independently of the training engine; the GPU training and benchmarks have
+not been rerun for this derivative.
 
 ## Quick start
 
-### Installation
-Halo ships as separate Docker images for Blackwell and Hopper, with PyTorch, Flash Attention, and DeepEP
-V2 built in. The [`whitehalo`](human-docs/whitehalo.md) launcher and Python SDK on PyPI pulls the image
-that matches your GPUs and launches from the host through Docker or rootless Podman, so you don't have
-to build `torch` or a kernel on the host:
+### Inspect data and checkpoints without GPUs
+
+Clone the repository and use Python 3.12:
 
 ```bash
-pip install whitehalo
-whitehalo doctor    # checks Docker/Podman, NVIDIA driver, GPU arch, toolkit/CDI, disk
-whitehalo setup     # pulls and retags the matching Blackwell or Hopper image
-whitehalo launch sft examples/sft/qwen3/qwen3-4b-ultrachat-lora.yaml
+git clone https://github.com/mahesh-oss-cloud/posttrain-lab.git
+cd posttrain-lab
+
+# Try a small synthetic record first.
+printf '%s\n' '{"prompt":[{"role":"user","content":"Hello"},{"role":"assistant","content":"Hi!"}]}' > /tmp/posttrain-demo.jsonl
+python scripts/before_training/dataset_preflight.py /tmp/posttrain-demo.jsonl
+
+# Inspect your own data if it uses the "messages" field.
+python scripts/before_training/dataset_preflight.py data/train.jsonl --conversation_field messages
+
+python scripts/after_training/checkpoint_manifest.py create \
+    --input_dir checkpoints/run/checkpoint-500 --output_path checkpoint-500.manifest.json
+
+python scripts/after_training/checkpoint_manifest.py verify \
+    --input_dir /path/to/copied/checkpoint-500 --manifest checkpoint-500.manifest.json
 ```
 
-Or pull the images from Amazon ECR Public, which needs no account:
+See [data validation](human-docs/data.md#check-local-jsonl-before-training) and
+[checkpoint integrity](human-docs/checkpoints.md#verify-checkpoint-transfers).
+
+### Run training
+
+Build the upstream-compatible GPU runtime from **this checkout**. Published `whitehalo` PyPI packages and White Circle ECR images belong to upstream Halo.
 
 ```bash
-# B200/B300: FA4 + FA2 + DeepEP
-docker pull public.ecr.aws/whitecircle/halo:blackwell
-
-# H100/H200: FA2 + FA3 + DeepEP
-docker pull public.ecr.aws/whitecircle/halo:hopper
-```
-
-You can pin the release with the versioned tags (`:blackwell-1.3.2`, `:hopper-1.3.2`). There is no `latest` tag
-since the images are architecture specific. The RL inference images are published alongside them (`:vllm-0.32.0`,
-`:sglang-0.5.22`) and are pinned as `:vllm-0.32.0-1.3.2` and `:sglang-0.5.22-1.3.2`. Inkling 2 is served from its
-own vLLM image. The [Registry](agent-docs/infrastructure/docker.md#registry) page has the image tag and pin and the
-[Inkling 2](agent-docs/models/inkling2.md#rollouts) page has the commands to serve and train with it.
-
-A published image has the dependencies of the release it was published for, so use it with the checkout of
-that release's tag. `main` moves ahead of the published images between releases. To run `main`, build the
-image from your checkout:
-```bash
-# B200/B300: FA4 + FA2 + DeepEP
+# B200/B300
 make build-blackwell
 
-# H100/H200: FA2 + FA3 + DeepEP
+# H100/H200 instead
 make build-hopper
+
+cp .env.example .env
+make train METHOD=sft CONFIG=examples/sft/qwen3/qwen3-4b-ultrachat-lora.yaml NPROC=1
 ```
-The commands below run inside a container started from the image, so you don't need a Python environment
-on the host. See [Installation](human-docs/installation.md) for the retag to the local image name, the
-`.env` file, and the `docker run` command to start the container.
 
-### Launch a training run
+For Hopper, add `IMAGE=halo:hopper` to `make train`. Check
+[Installation](human-docs/installation.md) for NVIDIA drivers, GPU requirements, cache and disk
+setup. Add `EXTRA="--report_to=none"` when running without Weights & Biases credentials.
 
-Halo has two CLIs, and the one you call depends on where you run it:
-
-- `halo` lives in the Halo container, where PyTorch, FlashAttention and DeepEP are installed. It chooses between `python`, `torchrun` and `accelerate launch`, then runs the training script directly.
-- `whitehalo` (`pip install whitehalo`, CLI and Python SDK) runs on your host, which needs no `torch` or CUDA install. On a host, `whitehalo launch` wraps Docker or rootless Podman with GPU, `--shm-size`, `--ulimit`, and scratch mounts and then calls `halo launch` inside the container. Inside a Halo container, it calls `halo launch` directly. In any other container, such as a Modal or Hugging Face Jobs sandbox built from another image, it needs a Docker or Podman daemon it can reach. See the [`whitehalo` docs](human-docs/whitehalo.md).
-
-Inside a Halo container, `halo launch` takes a training method and a YAML config:
+Inside the locally built container, the compatible engine CLI is still called `halo`:
 
 ```bash
-# SFT + LoRA (fits into a single GPU)
-halo launch sft examples/sft/qwen3/qwen3-4b-ultrachat-lora.yaml
-
-# SFT + Expert Parallelism (MoE, 8 GPUs → torchrun)
-halo launch sft examples/sft/qwen3_5/qwen3.5-35b-a3b-ultrachat-ep.yaml -n 8
-
-# FSDP2 through Accelerate
-halo launch sft examples/sft/qwen3/qwen3-4b-ultrachat.yaml \
-    -a launcher-configs/accelerate/fsdp2_gradop_config.yaml -n 8
-
-# all training methods (sft, preference/smpo, grpo/online, grpo/environmental, ...)
 halo launch --list
-```
-
-From the host (or Python), run the same jobs through `whitehalo`:
-
-```python
-import whitehalo as wh
-
-wh.sft(
-    wh.example("examples/sft/qwen3_5/qwen3.5-35b-a3b-ultrachat-ep.yaml"),
-    nproc=8,
-    overrides=[wh.override("learning_rate", 1e-5)],
-)
-```
-
-`--dry_run` prints the command `halo` would run instead of running it. Options after the config that are
-not the launcher's are passed through to the trainer and override the YAML config:
-
-```bash
-halo launch sft examples/sft/qwen3_5/qwen3.5-35b-a3b-ultrachat-ep.yaml \
-    -n 8 \
-    --expert_parallel_size=8 \
-    --learning_rate=1e-5 \
-    --max_length=32000
-```
-
-### Other tools
-
-Checkpoint, inference, data, and environment utilities use `halo run`:
-
-```bash
-halo run merge-ep-shards --input_dir <ep-checkpoint-dir> --output_dir <merged-dir>
-halo run quantize-to-lowp --input_dir <bf16-model-dir> --output_dir <nvfp4-out-dir> --format nvfp4
-
-# all tools (merge-*, quantize-to-lowp, inference/reward-model/score, eval-env, …)
+halo launch sft examples/sft/qwen3/qwen3-4b-ultrachat-lora.yaml
+halo launch sft examples/sft/qwen3_5/qwen3.5-35b-a3b-ultrachat-ep.yaml -n 8
 halo run --list
 ```
 
-The underlying scripts can also be run directly:
-
-```bash
-python scripts/training/sft.py \
-    examples/sft/qwen3/qwen3-4b-ultrachat-lora.yaml
-
-torchrun --nproc_per_node=8 scripts/training/sft.py \
-    examples/sft/qwen3_5/qwen3.5-35b-a3b-ultrachat-ep.yaml
-```
-
-### Coding agents
-
-The training images ship repo-specific agent skills (discoverable by Claude Code and Codex; add
-`--build-arg INSTALL_CLAUDE_CODE=1` to bake the CLI into the image) for [launching jobs](skills/launch),
-[choosing parallelism settings](skills/parallelism), [debugging distributed runs](skills/debug), [adding models](skills/add-model), [managing checkpoints](skills/checkpoints),
-[preparing data](skills/data), [optimizing throughput](skills/optimize), [setting up RL](skills/rl-setup),
-[writing tests](skills/write-tests), [keeping docs current](skills/docs), [writing for people](skills/voice)
-and [making figures](skills/visuals).
-
-<br/>
+You can install the lightweight launcher from this checkout with
+`pip install ./packages/whitehalo`. Use local images to run the derivative; the existing
+`whitehalo setup` command targets upstream distributions.
 
 ## Documentation
 
-We keep two versions of the docs, depending on whether or not you're AI:
-
-- **[`human-docs/`](human-docs/README.md)**: shorter, task-oriented guides for installing, configuring,
-  and running Halo.
-- **[`agent-docs/`](agent-docs/README.md)**: the full technical reference, written for coding agents,
-  covering model integrations, parallelism, optimization internals, infrastructure, and troubleshooting.
-
-If you want the details, you can read the full reference too.
-
-**The human guide:**
-[Installation](human-docs/installation.md) ·
-[Quickstart](human-docs/quickstart.md) ·
-[Choosing a method](human-docs/choosing-a-method.md) ·
-[The `halo` CLI](human-docs/cli.md) ·
-[`whitehalo` launcher & SDK](human-docs/whitehalo.md) ·
-[Writing a config](human-docs/configuration.md) ·
-[Datasets](human-docs/data.md) ·
-[Training methods](human-docs/training-methods/README.md) ·
-[Rollout servers](human-docs/rollout-servers.md) ·
-[Parallelism](human-docs/parallelism.md) ·
-[Clusters and multi-node](human-docs/clusters.md) ·
-[Hugging Face Jobs](human-docs/huggingface-jobs.md) ·
-[Modal](human-docs/modal.md) ·
-[Daytona](human-docs/daytona.md) ·
-[Performance](human-docs/performance.md) ·
-[Supported matrix](human-docs/supported-matrix.md) ·
-[Supported models](human-docs/models.md) ·
-[Model cookbooks](human-docs/cookbooks/README.md) ·
-[Model integration cost](human-docs/model-integration-cost.md) ·
-[Checkpoints](human-docs/checkpoints.md) ·
-[Monitoring](human-docs/monitoring.md) ·
-[Troubleshooting](human-docs/troubleshooting.md) ·
-[Environment variables](human-docs/environment-variables.md) ·
-[AI tooling](human-docs/ai-tooling.md) ·
-[Contributing](human-docs/contributing.md)
-
-<br/>
+| Guide | What it covers |
+| --- | --- |
+| [Start here](human-docs/README.md) | Installation, configuration and training guides |
+| [Choosing a method](human-docs/choosing-a-method.md) | Data requirements and objectives |
+| [CLI](human-docs/cli.md) | Training, inference and data/checkpoint tools |
+| [Launcher and SDK](human-docs/whitehalo.md) | Host-side job planning |
+| [Parallelism](human-docs/parallelism.md) | Distributed training layouts |
+| [Checkpoints](human-docs/checkpoints.md) | Save, resume, export and serving |
+| [Technical reference](agent-docs/README.md) | Model integration, kernels and internals |
 
 ## Repository layout
 
-| Path | What's inside |
-|---|---|
-| **`halo/`** | Trainers, parallelism, optimizers, kernels, collators, and callbacks |
-| **`scripts/`** | Training entry points and the inference, data-prep, checkpoint, environment and profiling tools |
-| **`examples/`** | Ready-to-run YAML configs, grouped by method and model |
-| **`launcher-configs/`** | Accelerate, SkyPilot, and Nomad launch configs |
-| **`jinja-templates/`** | Chat templates the recipes pin |
-| **`packages/`** | Source of the `whitehalo` launcher and SDK |
-| **`human-docs/`** | Short, task-oriented documentation |
-| **`agent-docs/`** | Full technical reference |
-| **`skills/`** | Agent skills (linked from `.claude/skills` and `.agents/skills`) |
-| **`tests/`** | CPU and distributed GPU tests |
-| **`Dockerfile*` · `docker-compose.*.yml` · `docker/`** | The training and rollout-server images, their build helpers and the server launch files |
-| **`Makefile`** | Image builds, tests, and training commands |
-| **`AGENTS.md`** | Contributor and agent instructions |
-
-A typical run picks a config from `examples/` and launches it inside the Docker image with `halo launch <method> <config>` (or `python scripts/training/<method>.py <config>`).
-
-<br/>
+| Directory | Purpose |
+| --- | --- |
+| `halo/` | Upstream-compatible model, trainer and distributed engine |
+| `examples/` | Training recipes organized by method and family |
+| `scripts/` | Training commands, offline validation, inference and checkpoint tools |
+| `packages/whitehalo/` | Lightweight launcher and Python SDK |
+| `tests/` | CPU and GPU regression tests |
+| `human-docs/`, `agent-docs/` | User and technical documentation |
 
 ## Benchmarks
 
-All rows ran on 8× B300 with the Blackwell image unless a row says otherwise. Rates are tokens/s per GPU on a warm
-kernel cache. A fresh Triton cache slows the first steps, with Qwen3.5-35B-A3B running at about 40% of the steady
-rate for its first 20 or so steps.
+The [performance guide](human-docs/performance.md) preserves upstream Halo measurements and
+their hardware and test conditions. They are historical upstream results. Contributions that measure throughput, peak memory or quality on this checkout are welcome.
 
-### Against other frameworks
+## Contributing
 
-Full-parameter SFT on UltraChat 200k packed into rows of exactly 64k or 128k tokens with documents isolated, the same rows
-for every framework. Each cell is tok/s/GPU (peak GiB); † is an nvidia-smi peak, which reads higher than the others.
+Start with a reproducible issue or a focused pull request. Read [CONTRIBUTING.md](CONTRIBUTING.md)
+for tests, reviews, and disclosures when using AI assistance.
 
-| Model, tokens per row | Halo 1.2.0 | Megatron Bridge | TRL 1.17.1 | NeMo AutoModel 0.7.0 |
-|---|---:|---:|---:|---:|
-| Qwen3.5-9B, 64k | 17,206 (54.3) | **19,431** (245.5†) | 14,735 (56.0) | 10,360 (99.3) |
-| Qwen3.5-9B, 128k | 17,093 (82.1) | **17,348** (241.1†) | 14,601 (86.8) | 9,451 (166.4) |
-| Qwen3.6-35B-A3B, 64k | **23,637** (139.1) | 21,559 (224.6†) | 16,126 (138.8) | 12,340 (99.1) |
-| Qwen3.6-35B-A3B, 128k | **23,647** (139.1) | 21,109 (244.2†) | 16,112 (138.8) | 12,026 (139.3) |
-| Qwen3.5-122B-A10B, 64k | **8,933** (188.7) | 4,781 (254.0†) | 5,936 (194.5) | 5,397 (219.3) |
-| Qwen3.5-122B-A10B, 128k | **8,943** (188.7) | does not fit | 5,951 (194.5) | 4,683 (227.1) |
-
-Megatron Bridge is a 0.7.0 release-candidate commit with Megatron Core 0.20.0. How to read the table:
-
-- The optimizers use different regimes. Halo trains bf16 parameters with stochastic rounding, TRL and NeMo train bf16
-  parameters with bf16 Adam state, and Megatron uses fp32 main parameters (fp16 master on the 122B).
-- Megatron's peaks come from nvidia-smi samples, while the rest are torch allocated peaks, so do not compare
-  them directly.
-- Each Halo row is the median of 3 runs of the chosen setup; the rest are single runs of their best layouts.
-
-[Throughput Benchmarks](agent-docs/optimization/throughput-benchmarks.md#full-parameter-sft-framework-comparison) has the rates
-per parallelism layout, the 16k and 4k tables and the other conditions, and
-[Halo vs stock TRL](agent-docs/optimization/halo-vs-stock-trl.md) has the TRL side.
-
-### GRPO against Miles
-
-On-policy GRPO on Qwen3.5-35B-A3B takes Halo 0.137 s per 1k response tokens against Miles v0.1.3's 0.176, 22% less.
-Halo's step takes 14.0 s against 18.6 s, and its trainer node peaks at 63 against 109 GiB. With rollouts overlapped
-Halo takes 0.102 against 0.111, 8% less. Both sides ran GSM8K at 32 prompts × 8 samples on the same prompts, with one 8× B300 node
-training and one serving SGLang rollouts.
-[GRPO against Miles](agent-docs/optimization/throughput-benchmarks.md#grpo-against-miles) has the layouts and the
-other conditions.
-
-### Halo 1.2.0 against 1.1.0
-
-| Result | Configuration |
-|---|---|
-| **1.11–2.07× Halo 1.1.0** | Twelve SFT shapes, none slower: TP2 1.82×, EP4+ETP2 2.07×, EP 1.12–1.29×, CP2 1.15×, FSDP2 1.11×. Qwen3-8B, gpt-oss-20b and Qwen3.5-35B-A3B at batch 1, gradient checkpointing (GC) on. |
-| **2.2–2.7× on GLM-5.3-Flash LoRA** | EP8, real text: 2,840 vs 1,282 at 8k, 2,390 vs 893 at 16,384. Same peak memory. The baseline is 1.2.0 without the two new kernels. |
-| **1.65–2.3× on GLM-5.3-Flash full fine-tune** | Two 8-GPU machines: EP16 1,504 vs 913, PP2 + EP8 2,423 vs about 1,060. EP8 with DP runs out of memory. |
-| **PP across two machines** | gpt-oss-20b PP2 + EP8 at 8k: 15,715, 15.9% below EP8 with DP. Qwen3-8B PP2 at 4k: 17,608, 4.0% below DP16. Qwen3.5-35B-A3B PP2 + EP8 reaches 0.97× EP8 with DP, at 126.7 GiB on the first stage and 62.7 on the last, against 148.7 (GC off, packed rows of 8k). |
-| **13.8× DP16 on plain TCP sockets** | Machines forced onto plain TCP sockets: Qwen3-8B PP2 holds 15,414 while DP16 falls to 1,117. |
-
-### Kernels and memory (Halo 1.1.0 or earlier)
-
-No later release has rerun these rows.
-
-| Result | Configuration |
-|---|---|
-| **28,700 tok/s/GPU** | gpt-oss-20b, dense EP1, 4k, batch 4, GC off: ~230k tok/s across 8 GPUs. |
-| **16,447 tok/s/GPU** | Qwen3.5-35B-A3B, 4k, batch 4, EP2, SDPA. |
-| **25–76 GiB/GPU at 16k tokens** | EP8+CP8, one 16k row over 8 GPUs: 24.6 GiB at 7,149 tok/s/GPU. Dense EP1, 4 × 4k per GPU: 75.8 GiB at 23,590 tok/s/GPU. |
-| **256k context** | gpt-oss-20b, dense EP1 ZeRO-3 with fused linear cross-entropy: 5,728 tok/s/GPU at 112 GiB (measured on Halo 1.0.0). |
-| **2.45× Grouped GEMM** | Qwen3-30B-A3B, 2× B300, EP2, 8k, batch 4, GC on; 4.10× at batch 1. |
-| **3.6–3.9× FA4 kernel throughput** | FA4 vs FA2 on the isolated kernel (B2×S8192, head_dim 128); up to 2.3× end-to-end on dense Qwen3-4B at 32k (1× B300). |
-
-[Throughput Benchmarks](agent-docs/optimization/throughput-benchmarks.md) has the full results and the setup behind them.
-
-<br/>
-
-## Parallelism
-
-Each axis has its own flag:
-
-```bash
---expert_parallel_size=N          # MoE experts across GPUs (DeepEP)
---context_parallel_size=N         # long sequences (Ulysses attention)
---tensor_parallel_size=N          # model weights (DTensor; attention only on MoE)
---expert_tensor_parallel_size=N   # expert-MLP sharding (MoE, experimental)
---pipeline_parallel_size=N        # decoder layers in stages across nodes (registered families)
-```
-
-EP is compatible with one of CP, TP, or ETP, while PP is compatible with EP or ETP. Any other combination is
-rejected at config time.
-
-| Mode | Best for                                  |
-|---|-------------------------------------------|
-| EP | Distribute MoE experts across GPUs        |
-| TP | Shard model weights across GPUs (a dense model past one GPU) |
-| CP | Split long sequences across GPUs          |
-| ETP | Shard individual expert MLPs              |
-| EP+CP | MoE + long-context training               |
-| EP+TP | MoE + weight sharding                     |
-| EP+ETP | MoE + sharded experts                     |
-| PP | Split a model's layers across nodes       |
-| PP+EP, PP+ETP | MoE across nodes, experts inside each stage |
-
-Across machines on a fast link, PP is slower than data parallelism when the model fits. It is faster on slow
-links, against layouts that send attention or experts across machines, and for models that don't fit at EP8
-on one machine. On a single machine, PP gained only with EP: gpt-oss-20b at PP2 + EP4 ran 9.2% above EP8 (8k
-rows, GC off, one run each). PP does not support LoRA.
-
-Pass the flags directly to `torchrun`, or after the config with `halo launch`:
-
-```bash
-halo launch sft config.yaml -n 8 --expert_parallel_size=8
-```
-
-Multi-node supports both shared (NFS/Lustre) and node-local filesystems. See
-[Parallelism](human-docs/parallelism.md) to pick a mode, [Supported Matrix](human-docs/supported-matrix.md) for
-what each model supports, and [Clusters & Multi-Node](human-docs/clusters.md) for the multi-node recipes.
-
-<br/>
-
-## Optimizations
-
-Most of these apply by default where the GPU and the family support them; QAT, the Muon and FlashAdamW optimizers, LoRA and QLoRA, and the packing modes are set per run in the config:
-
-- **Attention and kernels.** Flash Attention 4 on Blackwell, FA3 on Hopper, FA2 on Ampere and Ada, Liger fused
-  CE/SwiGLU/RMSNorm (Qwen3 MoE, GLM-4.7-Flash, GPT-OSS, Gemma 4, Nemotron-H, Inkling 2 and Muse Spark take torch's fused RMSNorm instead),
-  fused GLU kernels, and Grouped GEMM for MoE expert compute. On B300, Qwen3 and Qwen3.5/3.6 MoE can run their
-  expert exchange and experts on Mixture-of-Kittens' fused kernels instead (`moe_backend: mok`, opt-in,
-  [Mixture-of-Kittens backend](agent-docs/parallelism/expert-parallelism.md#mixture-of-kittens-backend)).
-
-- **Family kernels.** GLM-5 Next's DSA attention on Blackwell and Hopper (`HALO_DSA_MATMUL`) and the hyper-connections
-  of GLM-5 Next and DeepSeek-V4 (`HALO_HC_KERNELS`) use dedicated kernels ([GLM-5 Next](agent-docs/models/glm5-next.md),
-  [hyper-connection kernels](agent-docs/optimization/hyper-connection-kernels.md)). Qwen3.8-Flash-Next and Qwen4-35B-A3B
-  use dedicated kernels for their block-sparse attention (`HALO_QSA_KERNEL`) and gated residuals
-  (`HALO_GATED_RESIDUAL_KERNELS`), both on by default
-  ([kernel defaults](agent-docs/models/qwen4_exp.md#kernel-defaults)). Inkling 2 uses compiled FlexAttention for its
-  attention ([Inkling 2](agent-docs/models/inkling2.md#measured)). Inkling 2 and Muse Spark both dequantize each frozen
-  NVFP4 or MXFP8 expert bank in one Triton kernel
-  ([frozen expert banks](agent-docs/optimization/low-precision-moe-kernels.md#frozen-expert-banks)).
-
-- **Parallel steps.** TP linears run on their local shards, CP sends one Ulysses all-to-all per exchange, the
-  MoE routing sort is sync-free, and under ZeRO-2 each FSDP2 shard group holds two decoder layers.
-
-- **Precision and optimizers.** `AdamWBF16` with stochastic rounding keeps weights and optimizer state in
-  6 bytes/parameter instead of 12 with FP32 master weights and moments, plus the 2-byte bf16 working
-  copy. Muon and FlashAdamW are also supported. FP8/FP4 QAT runs on MoE experts and dense MLPs through a
-  fake-quantization path, with opt-in native expert kernels from DeepGEMM, or from Mixture-of-Kittens in
-  MXFP8. `quantize-to-lowp` writes block-scaled mxfp8/mxfp4/nvfp4 weights.
-
-- **Memory and PEFT.** Halo supports padding-free packing with `cu_seq_lens`, tree packing for SFT, LoRA,
-  and QLoRA. The [Qwen3-4B QLoRA example](examples/sft/qwen3/qwen3-4b-ultrachat-qlora.yaml) gives a 7.9 GiB
-  peak at batch 1 and 4k in its header, and Qwen3-8B QLoRA at 32k peaks at 20.9 GiB with the fused loss on
-  one B300 ([PEFT](agent-docs/optimization/peft.md#fusedlinearcrossentropy-for-long-sequences)). Single-GPU
-  LoRA/QLoRA also runs on Ampere and Ada cards from `halo:blackwell`, though this is not validated.
-
-- **Checkpoints.** Large gathered checkpoints are written in shards, and tools merge per-rank EP
-  shards, per-node PP saves and PEFT adapters back into a standard HuggingFace checkpoint
-  ([Checkpoints](human-docs/checkpoints.md)).
-
-- **Data.** Offline tokenization, packing, and sharding, plus native `s3://` dataset loading with a local cache.
-
-[Performance](human-docs/performance.md) covers the levers that help, what each one gains, and the ones that do not help at MoE shapes.
-
-<br/>
-
-## Built with AI
-
-We develop Halo with GPT and Claude, through
-[PI-Agent](https://github.com/earendil-works/pi),
-[Claude Code](https://github.com/anthropics/claude-code), and
-[Codex](https://github.com/openai/codex).
-
-[`AGENTS.md`](AGENTS.md) holds the rules coding agents follow in this repository.
-
-AI-assisted contributions are welcome. We ask that contributors understand and stand behind
-the code they submit. See [`CONTRIBUTING.md`](CONTRIBUTING.md).
-
-<br/>
+Suggested work: reproduce the GPU test matrix, extend preflight to preference and RL datasets,
+add reproducible evaluation comparisons, and improve documentation for first-time multimodal runs.
 
 ## Acknowledgments
 
@@ -476,13 +162,13 @@ DeepEP is built from upstream at a pinned commit in the training image and keeps
 the build pins, Flash Attention's included, live in the [`Dockerfile`](Dockerfile).
 See [`pyproject.toml`](pyproject.toml) for the full dependency set.
 
-Halo is built and maintained by **[White Circle](https://whitecircle.com)**.
+The original Halo project is maintained by **[White Circle](https://whitecircle.com)**.
 
 <br/>
 
 ## License
 
-Halo is released under the **Halo License**: the Apache License 2.0
+This derivative is distributed under the complete **Halo License**: the Apache License 2.0
 ([`APACHE-2.0.txt`](APACHE-2.0.txt)) as modified by the Supplemental Terms in [`LICENSE`](LICENSE).
 Copyright © 2026 White Circle, PBC.
 

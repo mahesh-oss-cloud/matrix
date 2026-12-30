@@ -1,5 +1,7 @@
 """Tests for domain invariants, pure command planning, InlineConfig staging, and ``HaloClient``."""
 
+# Modified in this derivative: cover bind-mount destination validation.
+
 from __future__ import annotations
 
 import os
@@ -1069,3 +1071,67 @@ def test_a_mount_from_home_or_an_absolute_link_keeps_its_own_spelling(
         plan = client.plan_shell(ShellRequest(container=options, dry_run=True))
     assert f"{home / 'data'}:/data" in plan.argv
     assert f"{link}:/link" in plan.argv
+
+
+@pytest.mark.parametrize("mode", [ExecutionMode.DOCKER, ExecutionMode.PODMAN])
+def test_mount_conflicts_are_rejected_before_launch(tmp_path: Path, mode: ExecutionMode) -> None:
+    repo = _make_fake_halo_repo(tmp_path / "fork")
+    request = LaunchRequest(
+        method=TrainingMethod.SFT,
+        config=example("examples/sft/qwen3/qwen3-4b-ultrachat-lora.yaml"),
+        container=ContainerOptions(
+            repo=LocalRepo(path=repo),
+            mounts=(BindMount(host_path=tmp_path / "other", container_path=Path("/data/../workspace")),),
+        ),
+    )
+
+    with pytest.raises(InvalidRequestError, match=r"Conflicting bind mounts at /workspace") as exc:
+        plan_launch(request, mode=mode, image=ImageRef.parse("halo:blackwell"), scratch=None, cwd=repo)
+    assert exc.value.detail.exit_code is ExitCode.USAGE
+    assert str(repo) in str(exc.value) and str(tmp_path / "other") in str(exc.value)
+
+
+@pytest.mark.parametrize("mode", [ExecutionMode.DOCKER, ExecutionMode.PODMAN])
+def test_run_and_shell_share_mount_destination_validation(tmp_path: Path, mode: ExecutionMode) -> None:
+    for target in ("data", "/data/../data"):
+        mounts = (
+            BindMount(host_path=tmp_path / "first", container_path=Path("/data")),
+            BindMount(host_path=tmp_path / "second", container_path=Path(target)),
+        )
+        options = ContainerOptions(repo=ImageWorkspace(), mounts=mounts)
+        match = "absolute container path" if target == "data" else "Conflicting bind mounts at /data"
+        with pytest.raises(InvalidRequestError, match=match):
+            plan_run(
+                RunRequest(tool=ToolName(value="merge-ep-shards"), container=options),
+                mode=mode,
+                image=ImageRef.parse("halo:blackwell"),
+                scratch=None,
+                cwd=tmp_path,
+            )
+        with pytest.raises(InvalidRequestError, match=match):
+            plan_shell(
+                ShellRequest(container=options),
+                mode=mode,
+                image=ImageRef.parse("halo:blackwell"),
+                scratch=None,
+                cwd=tmp_path,
+            )
+
+
+def test_equivalent_mount_destinations_keep_last_access_mode(tmp_path: Path) -> None:
+    mounts = (
+        BindMount(host_path=Path("dataset"), container_path=Path("/data")),
+        BindMount(host_path=Path("dataset"), container_path=Path("/cache/../data"), read_only=True),
+    )
+    plan = plan_shell(
+        ShellRequest(container=ContainerOptions(repo=ImageWorkspace(), mounts=mounts)),
+        mode=ExecutionMode.DOCKER,
+        image=ImageRef.parse("halo:blackwell"),
+        scratch=None,
+        cwd=tmp_path,
+    )
+    assert [mount for mount in plan.mounts if mount.container_path == Path("/data")] == [
+        BindMount(host_path=(tmp_path / "dataset").resolve(), container_path=Path("/data"), read_only=True)
+    ]
+    assert plan.argv.count(f"{tmp_path / 'dataset'}:/data:ro") == 1
+    assert f"{tmp_path / 'dataset'}:/data" not in plan.argv

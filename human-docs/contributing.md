@@ -1,13 +1,13 @@
 # Contributing
 
+> Modified for PostTrain Lab.
+
 This is the short version. The full policy is in the root
 [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 
-Bug reports, proposals and focused pull requests are welcome. If you want to make a code change, you
-need an accepted issue and a maintainer's `/approve @your-handle` on it before you open a PR. PRs
-from unapproved contributors are closed automatically. See the full policy for the issue templates,
-the gate and working from a fork. Report security issues privately
-([`SECURITY.md`](../SECURITY.md)).
+Bug reports, proposals and focused pull requests are welcome in PostTrain Lab. Use the
+[root contributor policy](../CONTRIBUTING.md) for this repository. The upstream Halo approval
+gate applies to upstream pull requests, not to PostTrain Lab.
 
 ## Own your code
 
@@ -18,8 +18,7 @@ used.
 
 ## Checklist
 
-1. Get an issue accepted and approved, then open a focused PR and keep the diff under about 2,000
-   lines.
+1. For large changes, discuss an issue first. Open a focused PR and keep the diff under about 2,000 lines.
 2. Pull or build the image and run the gates:
 
    ```bash
@@ -37,9 +36,8 @@ used.
 3. Write tests that fail when the behavior breaks. Smoke-only tests and `assert x is not None` are
    not enough. See the test guide in
    [`agent-docs/contributing/`](../agent-docs/contributing/README.md) ↗.
-4. Sign every commit (SSH or GPG), including when working from a fork. PRs are squash-merged, and
-   GitHub won't merge one while any commit lacks a verified signature. See
-   [`CONTRIBUTING.md`](../CONTRIBUTING.md) for setup and re-signing.
+4. Signed commits are encouraged; upstream PRs require them. See
+   [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 5. Never commit secrets, `.env` or keys.
 
 See the [contributor guide](../agent-docs/contributing/README.md) ↗ for building the image, the test

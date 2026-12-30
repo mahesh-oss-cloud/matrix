@@ -1,3 +1,4 @@
+# Modified for PostTrain Lab: upstream-only automation is not enabled here.
 # Build and check `whitehalo` on every run, and upload it to PyPI only from a release tag like v1.3.0.
 #
 # With publishing on (below), a tag push uploads, and so does a manual run on a tag with verify_only off.
@@ -24,6 +25,7 @@ permissions:
 
 jobs:
   check:
+    if: github.repository == 'whitecircle/halo'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

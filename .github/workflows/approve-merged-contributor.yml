@@ -1,3 +1,4 @@
+# Modified for PostTrain Lab: upstream-only automation is not enabled here.
 name: approve-merged-contributor
 
 # Once a PR is merged, its author is added to .github/APPROVED_CONTRIBUTORS so repeat contributors skip
@@ -13,7 +14,7 @@ permissions:
 
 jobs:
   add:
-    if: ${{ github.event.pull_request.merged == true }}
+    if: ${{ github.repository == 'whitecircle/halo' && github.event.pull_request.merged == true }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0

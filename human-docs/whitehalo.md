@@ -1,5 +1,11 @@
 # The `whitehalo` launcher and Python SDK
 
+*Modified for PostTrain Lab: documented bind-mount destination validation.*
+
+For this derivative, install the SDK from the checkout with `pip install ./packages/whitehalo`
+and use a locally built runtime. The PyPI release and default downloaded Docker images belong
+to upstream Halo.
+
 `whitehalo` is the PyPI package that runs Halo's training jobs and tools inside
 its prebuilt container images. It needs Python 3.12 or newer and no PyTorch,
 Transformers or CUDA build on the host. Its one dependency is `msgspec` with its YAML extra (PyYAML), and it
@@ -150,7 +156,9 @@ which is the process's working directory unless you pass one. The CLI always use
 directory. This applies to the config file, `ExplicitEnvFile` (`--env-file`), `LocalRepo`
 (`--repo`), `ExplicitAwsMount` (`--aws`), `ExplicitScratch` (`--scratch`) and the host side of a
 `BindMount` (`--mount`). A relative `--mount` host path is a directory there, never a Docker named
-volume.
+volume. The destination must be an absolute container path. If two mounts name the same destination
+with different host paths, the planner reports a conflict before running Docker or Podman.
+Repeat the same host and destination with `read_only=True` to override its access mode.
 
 ```python
 from pathlib import Path

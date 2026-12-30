@@ -1,5 +1,10 @@
 # Continuous Integration
 
+> Modified for PostTrain Lab. This page retains the upstream Halo engineering reference.
+> Upstream PR approval, automatic contributor management, publishing and repository cleanup
+> are restricted to whitecircle/halo. For this repository, follow the
+> [PostTrain Lab contributor policy](../../CONTRIBUTING.md).
+
 Halo's CI runs on GitHub Actions (`.github/workflows/`) and comes in two tiers based on where the
 runner is, plus the contribution gate.
 

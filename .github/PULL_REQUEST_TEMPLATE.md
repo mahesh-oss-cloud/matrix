@@ -1,13 +1,8 @@
-<!-- PRs without an accepted issue + maintainer approval are auto-closed — to keep review
-     focused and AI-slop out, not to reject you. Before opening, both should be true:
-       1. an accepted issue exists for this work, and
-       2. a maintainer commented `/approve @your-handle` on it (you're on .github/APPROVED_CONTRIBUTORS).
-     Not there yet? Open an issue first (Feature request / proposal) — see CONTRIBUTING.md. Thanks for contributing to Halo! -->
+<!-- Modified for PostTrain Lab. -->
+## Review readiness
 
-## Approval
-
-- [ ] This PR addresses an **accepted issue** (link it below) and my PR path was **approved** (I'm on `.github/APPROVED_CONTRIBUTORS`, or I have write access).
-- [ ] I understand and can explain every line of this change (no unreviewed AI output).
+- [ ] I understand and can explain this change.
+- [ ] For a large change, I have discussed the approach in an issue.
 
 ## What & why
 
@@ -57,5 +52,5 @@
 - [ ] Tests added/updated; `make test-cpu` (and `make test-gpu-core` if GPU-affecting) pass
 - [ ] Docs updated for any user-facing change (`make docs` is green)
 - [ ] No internal infra / secrets / credentials added
-- [ ] Every commit carries a verified signature (*Verified* badge), forks included — a PR with an unsigned commit cannot merge; re-sign with `git rebase --exec 'git commit --amend --no-edit -S' <base>` and force-push
+- [ ] Commits are focused and signed where possible.
 - [ ] Focused diff (large PRs ~2,000+ lines are reviewed later — consider splitting)

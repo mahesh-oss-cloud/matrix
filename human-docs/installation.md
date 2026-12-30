@@ -1,18 +1,18 @@
 # Installation
 
+> Modified for PostTrain Lab.
+
 Halo runs in a Docker (or rootless Podman) image with the full Python stack, including PyTorch 2.11
 (CUDA 13), Transformers, TRL, Flash Attention, and DeepEP. Don't `pip install` the training stack on
 the host, since the compiled kernels only exist in the image.
 
-If you want a CLI and Python SDK on the host, install `whitehalo`. It checks
-your setup, pulls the right image and launches containers for you, without
-compiling any ML dependencies:
+For a CLI and Python SDK on the host, install the launcher from this checkout. It checks
+your setup and launches containers without compiling ML dependencies. Build the local training
+image before launching:
 
 ```bash
-pip install whitehalo
+pip install ./packages/whitehalo
 whitehalo doctor
-whitehalo setup
-whitehalo launch sft examples/sft/qwen3/qwen3-4b-ultrachat-lora.yaml
 ```
 
 See [The `whitehalo` launcher and Python SDK](whitehalo.md) for the SDK, rootless Podman and the
@@ -28,8 +28,8 @@ hosts (aarch64) need an arm64 build, which the Dockerfile does not support.
 The configs, scripts and `make` targets live in the repo:
 
 ```bash
-git clone https://github.com/whitecircle/halo
-cd halo
+git clone https://github.com/mahesh-oss-cloud/posttrain-lab.git
+cd posttrain-lab
 ```
 
 ## 2. Get the image
@@ -48,8 +48,8 @@ as is, and the [LoRA recipe](../examples/sft/qwen3/qwen3-4b-ultrachat-lora.yaml)
 header. One person ran both on an RTX 3060, once each, and they peaked at 7.7 and 10.0 GiB
 ([#255](https://github.com/whitecircle/halo/issues/255)).
 
-Pull a prebuilt image from Amazon ECR Public (no login or AWS account needed) and
-give it the local name:
+For PostTrain Lab, build the training image from this checkout using the commands below.
+The following prebuilt images are upstream Halo releases, not this derivative:
 
 ```bash
 # Blackwell

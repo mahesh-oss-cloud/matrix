@@ -1,5 +1,7 @@
 # Datasets
 
+> Modified for PostTrain Lab: added local JSONL preflight.
+
 A dataset is a list of records, with conversation columns holding lists of
 `{"role": "system"|"user"|"assistant", "content": "..."}` messages. An SFT record looks like this:
 
@@ -73,6 +75,33 @@ Mixing sources has side effects:
   ([Splits and combining](../agent-docs/data/dataset-formats.md#splits-and-combining) ↗).
 - Every entry of a list is loaded in full on every rank, even if it is sharded, and a pre-processed
   dataset is detected only at a single path. Point `dataset` at a single path to use either.
+
+## Check local JSONL before training
+
+Run the preflight before allocating GPUs for an SFT job. It uses Python's standard library and
+needs neither a training image nor model weights.
+
+```bash
+python scripts/before_training/dataset_preflight.py train.jsonl --conversation_field prompt
+```
+
+Run the same check on your evaluation file. For multimodal data, set `--images_field` if your
+image column has a custom name. Otherwise the check looks for `images` or `image` on each row.
+Set `--media_root` to the directory from which your training run resolves relative image and audio
+paths; the default is the current directory.
+
+The command scans every nonblank line and writes a JSON report to stdout. It counts malformed
+JSON, invalid conversation shapes, missing assistant turns, invalid tool-call argument JSON,
+media placeholder count mismatches, missing local media files and invalid image base64. Remote
+storage-dict references are counted as warnings without being downloaded. It reports line
+numbers and field locations, never the record's text or media paths. `--max_issues` limits the
+number of examples in the report, not the number of rows scanned. Use `--allow_prompt_only` if
+your objective intentionally trains on prompt-only conversations.
+
+An exit status of 0 means no structural errors were found, 1 means at least one error, and 2
+means the file could not be read or the arguments were invalid. This does not decode images or
+audio, check token counts or render the model's chat template. The training pipeline still
+checks those against the model you select.
 
 ## Preprocess large corpora once
 

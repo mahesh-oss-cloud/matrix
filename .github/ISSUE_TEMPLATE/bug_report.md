@@ -4,10 +4,9 @@ about: Report a reproducible bug
 title: "[bug] "
 labels: bug
 ---
+<!-- Modified for PostTrain Lab. -->
 
-<!-- Bug reports are for reproducible defects. Not a bug? Use Feature request / proposal (a change),
-     Question / support (a how-to), or Documentation (a docs error). Opening a PR needs an accepted
-     issue + maintainer approval — see CONTRIBUTING.md; unapproved PRs are auto-closed. -->
+<!-- Bug reports are for reproducible defects. Use the appropriate template for other requests. -->
 
 ## Summary
 

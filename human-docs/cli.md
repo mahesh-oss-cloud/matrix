@@ -1,5 +1,7 @@
 # The `halo` CLI
 
+> Modified for PostTrain Lab: added offline data and checkpoint tools.
+
 The image ships a `halo` command with two verbs:
 
 - `halo launch` starts a training method.
@@ -76,6 +78,7 @@ help, not the launcher's.
 
 | Tool | Purpose |
 | --- | --- |
+| `checkpoint-manifest` | create and verify SHA-256 file manifests; see [Checkpoints](checkpoints.md#verify-checkpoint-transfers) |
 | `merge-ep-shards` / `merge-pp-stages` | merge a per-rank EP save or the per-node directories of a pipeline-parallel save into one loadable checkpoint; see [Checkpoints](checkpoints.md) |
 | `merge-peft-adapters` / `merge-models` | fold an adapter into its base, or merge several checkpoints in weight space |
 | `convert-to-bf16` / `quantize-to-lowp` / `unfuse-moe-experts` / `reset-sinks` / `reattach-vision-tower` | checkpoint post-processing: bf16 export, low-precision export, per-expert layout, GPT-OSS sink reset, the vision tower back on a text-only export |
@@ -85,6 +88,7 @@ help, not the launcher's.
 | `export-block-fp8` | write the block-FP8 checkpoint a rollout server boots from under `rollout_weight_precision: fp8_block`; see [Rollout Servers](rollout-servers.md) |
 | `export-engine-adapter` | write a saved LoRA adapter as the directory a rollout server loads by path; see [Checkpoints](checkpoints.md) |
 | `convert-glm5-bf16` / `convert-mistral4-bf16` / `convert-deepseek-v4-bf16` | convert that family's low-precision Hub release to bf16, required before training it (Mistral 4 under expert parallelism with `ep_lazy_loading: true` and no pipeline parallelism loads its release as published) |
+| `dataset-preflight` | check a local SFT JSONL's structure and media references before training; see [Datasets](data.md#check-local-jsonl-before-training) |
 | `prepare-dataset` / `s3` | tokenize SFT or pretraining data offline, optionally packed and sharded; move datasets to and from S3 |
 | `compact-code-tests` / `prepare-code-dataset` | build a code-contests pool: cap the test corpus, then build prompts, pack tests and checker, and publish rating bands |
 | `deduplicate-dataset` | deduplicate generated or collected data |

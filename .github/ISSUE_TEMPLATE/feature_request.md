@@ -4,11 +4,9 @@ about: Propose a change, new feature, or improvement — the entry point for con
 title: "[feature] "
 labels: enhancement
 ---
+<!-- Modified for PostTrain Lab. -->
 
-<!-- Feature request / proposal — the entry point for contributing code. A maintainer may accept,
-     decline, ask for detail, or build it directly. If it's accepted and you want to implement it, a
-     maintainer comments `/approve @your-handle` here, which clears you to open a PR (see CONTRIBUTING.md).
-     Interest alone does not reserve or approve the work; unapproved PRs are auto-closed. -->
+<!-- Propose substantial changes before implementation so maintainers can review the scope. -->
 
 ## What & why
 
@@ -24,5 +22,5 @@ labels: enhancement
 
 ## Willing to implement?
 
-- [ ] I'd like to implement this myself if it's accepted (a maintainer will comment `/approve @my-handle`)
+- [ ] I'd like to implement this myself after we discuss the approach
 - [ ] Proposing only — happy for a maintainer or someone else to take it

@@ -1,3 +1,4 @@
+# Modified for PostTrain Lab: run offline validation tools on hosted CI.
 name: lint
 
 # Hosted gates that run on every PR/push outside the Docker image (the runner has no GPU stack).
@@ -54,6 +55,8 @@ jobs:
       - name: Convention tests
         run: >-
           pytest -p no:cacheprovider
+          tests/cpu/checkpoint/test_checkpoint_manifest.py
+          tests/cpu/data/test_dataset_preflight.py
           tests/cpu/conventions/test_bench_band.py
           tests/cpu/conventions/test_cookbook_roster.py
           tests/cpu/conventions/test_docs_link_check.py
