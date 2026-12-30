@@ -4,7 +4,7 @@ about: Propose a change, new feature, or improvement — the entry point for con
 title: "[feature] "
 labels: enhancement
 ---
-<!-- Modified for PostTrain Lab. -->
+<!-- Modified for Matrix. -->
 
 <!-- Propose substantial changes before implementation so maintainers can review the scope. -->
 

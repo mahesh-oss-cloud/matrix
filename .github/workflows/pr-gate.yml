@@ -1,4 +1,4 @@
-# Modified for PostTrain Lab: upstream-only automation is not enabled here.
+# Modified for Matrix: upstream-only automation is not enabled here.
 name: pr-gate
 
 # Gates pull requests: anyone not on .github/APPROVED_CONTRIBUTORS (and without write access) gets a

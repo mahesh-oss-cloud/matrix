@@ -1,12 +1,12 @@
-<!-- Modified for PostTrain Lab; upstream contribution policy applies only to upstream PRs. -->
-# Contributing to PostTrain Lab
+<!-- Modified for Matrix; upstream contribution policy applies only to upstream PRs. -->
+# Contributing to Matrix
 
 Issues and focused pull requests are welcome in this repository. It is a derivative of Halo;
 contributions that belong upstream should follow the [upstream contribution policy](https://github.com/whitecircle/halo/blob/main/CONTRIBUTING.md).
 
 ## The gate (read first)
 
-For PostTrain Lab, review is manual. Open an issue first for large changes, and describe the proposed
+For Matrix, review is manual. Open an issue first for large changes, and describe the proposed
 behavior, model and hardware. A small, reproducible bug fix can go straight to a pull request.
 The upstream automatic approval and branch-deletion workflows are restricted to the upstream
 repository. They do not close or approve contributions here.

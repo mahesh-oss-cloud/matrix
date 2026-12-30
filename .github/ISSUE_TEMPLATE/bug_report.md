@@ -4,7 +4,7 @@ about: Report a reproducible bug
 title: "[bug] "
 labels: bug
 ---
-<!-- Modified for PostTrain Lab. -->
+<!-- Modified for Matrix. -->
 
 <!-- Bug reports are for reproducible defects. Use the appropriate template for other requests. -->
 

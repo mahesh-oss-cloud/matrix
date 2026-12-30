@@ -1,6 +1,6 @@
 # Checkpoints
 
-> Modified for PostTrain Lab: added transfer verification.
+> Modified for Matrix: added transfer verification.
 
 A run saves standard HuggingFace checkpoints to `output_dir` on the cadence you set with
 `save_strategy` and `save_steps`. Every mode (FSDP2, EP, TP, CP, PP and their combinations) saves a

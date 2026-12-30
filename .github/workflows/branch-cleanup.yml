@@ -1,4 +1,4 @@
-# Modified for PostTrain Lab: upstream-only automation is not enabled here.
+# Modified for Matrix: upstream-only automation is not enabled here.
 name: branch-cleanup
 
 # Deletes remote branches whose tip commit is older than 90 days and that have no open PR.

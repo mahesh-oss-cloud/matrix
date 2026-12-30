@@ -1,13 +1,13 @@
 # Contributing
 
-> Modified for PostTrain Lab.
+> Modified for Matrix.
 
 This is the short version. The full policy is in the root
 [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 
-Bug reports, proposals and focused pull requests are welcome in PostTrain Lab. Use the
+Bug reports, proposals and focused pull requests are welcome in Matrix. Use the
 [root contributor policy](../CONTRIBUTING.md) for this repository. The upstream Halo approval
-gate applies to upstream pull requests, not to PostTrain Lab.
+gate applies to upstream pull requests, not to Matrix.
 
 ## Own your code
 

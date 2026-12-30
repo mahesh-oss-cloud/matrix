@@ -1,4 +1,4 @@
-# Modified for PostTrain Lab: upstream-only automation is not enabled here.
+# Modified for Matrix: upstream-only automation is not enabled here.
 name: stale
 
 # Keeps the issue queue current: issues with no activity for 30 days are marked stale and closed 7 days

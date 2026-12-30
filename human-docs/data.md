@@ -1,6 +1,6 @@
 # Datasets
 
-> Modified for PostTrain Lab: added local JSONL preflight.
+> Modified for Matrix: added local JSONL preflight.
 
 A dataset is a list of records, with conversation columns holding lists of
 `{"role": "system"|"user"|"assistant", "content": "..."}` messages. An SFT record looks like this:

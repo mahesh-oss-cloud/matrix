@@ -1,6 +1,6 @@
 # The `whitehalo` launcher and Python SDK
 
-*Modified for PostTrain Lab: documented bind-mount destination validation.*
+*Modified for Matrix: documented bind-mount destination validation.*
 
 For this derivative, install the SDK from the checkout with `pip install ./packages/whitehalo`
 and use a locally built runtime. The PyPI release and default downloaded Docker images belong

@@ -1,6 +1,6 @@
 # Scripts Reference
 
-> Modified for PostTrain Lab: documented offline validation tools.
+> Modified for Matrix: documented offline validation tools.
 
 This page lists Halo's scripts by category. See [Configuration](configuration-reference.md) for config fields and [ParallelismConfig](configuration-reference.md#parallelismconfig) for parallelism flags.
 

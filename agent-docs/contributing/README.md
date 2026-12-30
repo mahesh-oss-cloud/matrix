@@ -1,9 +1,9 @@
 # Contributing
 
-> Modified for PostTrain Lab. This page retains the upstream Halo engineering reference.
+> Modified for Matrix. This page retains the upstream Halo engineering reference.
 > Upstream PR approval, automatic contributor management, publishing and repository cleanup
 > are restricted to whitecircle/halo. For this repository, follow the
-> [PostTrain Lab contributor policy](../../CONTRIBUTING.md).
+> [Matrix contributor policy](../../CONTRIBUTING.md).
 
 Every command has a corresponding `make` target, with the Docker invocation in one place in the
 `Makefile` (`make help` lists the targets). The CI test tiers use the same targets.

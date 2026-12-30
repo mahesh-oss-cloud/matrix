@@ -1,4 +1,4 @@
-<!-- Modified for PostTrain Lab. -->
+<!-- Modified for Matrix. -->
 # Contributor Covenant Code of Conduct
 
 ## Our Pledge

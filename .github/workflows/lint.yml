@@ -1,4 +1,4 @@
-# Modified for PostTrain Lab: run offline validation tools on hosted CI.
+# Modified for Matrix: run offline validation tools on hosted CI.
 name: lint
 
 # Hosted gates that run on every PR/push outside the Docker image (the runner has no GPU stack).

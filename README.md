@@ -1,12 +1,12 @@
-<!-- Modified for PostTrain Lab; upstream: whitecircle/halo. -->
-# PostTrain Lab
+<!-- Modified for Matrix; upstream: whitecircle/halo. -->
+# Matrix
 
 A source-available engineering toolkit for post-training large language and multimodal models.
 
 [Quick start](#quick-start) · [Training methods](human-docs/training-methods/README.md) ·
 [Examples](examples/) · [Technical reference](agent-docs/README.md) · [Contributing](CONTRIBUTING.md)
 
-PostTrain Lab is an independent derivative of [Halo by White Circle](https://github.com/whitecircle/halo),
+Matrix is an independent derivative of [Halo by White Circle](https://github.com/whitecircle/halo),
 based on Halo 1.3.2 at commit `f8424d3e40b592094a49a57fd72e05b75739a84f`.
 It retains the upstream training engine and its license, and adds tools for finding issues before
 a run and verifying artifacts after it. It is not affiliated with White Circle.
@@ -47,8 +47,8 @@ not been rerun for this derivative.
 Clone the repository and use Python 3.12:
 
 ```bash
-git clone https://github.com/mahesh-oss-cloud/posttrain-lab.git
-cd posttrain-lab
+git clone https://github.com/mahesh-oss-cloud/matrix.git
+cd matrix
 
 # Try a small synthetic record first.
 printf '%s\n' '{"prompt":[{"role":"user","content":"Hello"},{"role":"assistant","content":"Hi!"}]}' > /tmp/posttrain-demo.jsonl

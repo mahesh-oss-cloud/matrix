@@ -1,4 +1,4 @@
-# Modified for PostTrain Lab: upstream-only automation is not enabled here.
+# Modified for Matrix: upstream-only automation is not enabled here.
 # Build and check `whitehalo` on every run, and upload it to PyPI only from a release tag like v1.3.0.
 #
 # With publishing on (below), a tag push uploads, and so does a manual run on a tag with verify_only off.

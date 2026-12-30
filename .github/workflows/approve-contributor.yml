@@ -1,4 +1,4 @@
-# Modified for PostTrain Lab: upstream-only automation is not enabled here.
+# Modified for Matrix: upstream-only automation is not enabled here.
 name: approve-contributor
 
 # A maintainer commenting `/approve @username` on an issue adds that user to

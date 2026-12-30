@@ -1,6 +1,6 @@
 # Installation
 
-> Modified for PostTrain Lab.
+> Modified for Matrix.
 
 Halo runs in a Docker (or rootless Podman) image with the full Python stack, including PyTorch 2.11
 (CUDA 13), Transformers, TRL, Flash Attention, and DeepEP. Don't `pip install` the training stack on
@@ -28,8 +28,8 @@ hosts (aarch64) need an arm64 build, which the Dockerfile does not support.
 The configs, scripts and `make` targets live in the repo:
 
 ```bash
-git clone https://github.com/mahesh-oss-cloud/posttrain-lab.git
-cd posttrain-lab
+git clone https://github.com/mahesh-oss-cloud/matrix.git
+cd matrix
 ```
 
 ## 2. Get the image
@@ -48,7 +48,7 @@ as is, and the [LoRA recipe](../examples/sft/qwen3/qwen3-4b-ultrachat-lora.yaml)
 header. One person ran both on an RTX 3060, once each, and they peaked at 7.7 and 10.0 GiB
 ([#255](https://github.com/whitecircle/halo/issues/255)).
 
-For PostTrain Lab, build the training image from this checkout using the commands below.
+For Matrix, build the training image from this checkout using the commands below.
 The following prebuilt images are upstream Halo releases, not this derivative:
 
 ```bash

@@ -1,6 +1,6 @@
 # The `halo` CLI
 
-> Modified for PostTrain Lab: added offline data and checkpoint tools.
+> Modified for Matrix: added offline data and checkpoint tools.
 
 The image ships a `halo` command with two verbs:
 

@@ -1,4 +1,4 @@
-# Modified for PostTrain Lab: upstream-only automation is not enabled here.
+# Modified for Matrix: upstream-only automation is not enabled here.
 name: approve-merged-contributor
 
 # Once a PR is merged, its author is added to .github/APPROVED_CONTRIBUTORS so repeat contributors skip
