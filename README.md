@@ -10,6 +10,26 @@ A source-available, end-to-end toolkit for post-training large language and mult
 
 [Watch the launch video](https://github.com/mahesh-oss-cloud/matrix/raw/refs/heads/main/human-docs/assets/matrix-launch.mp4) (40 seconds, 8.7 MB MP4). The demo uses synthetic data and a simulated training run.
 
+<details>
+<summary>Try the demo on your laptop with Python 3.12 or newer</summary>
+
+Run these commands in a Bash shell. You don't need a GPU, a model download or any Python packages.
+
+```bash
+git clone --depth 1 https://github.com/mahesh-oss-cloud/matrix.git
+cd matrix
+PYTHONPATH=packages/matrix/src python3 -m matrixlab dataset human-docs/assets/missing-image.jsonl
+```
+
+One of the 1,024 synthetic examples points to a missing image. Matrix reports
+`missing_media_file` at `images[0]` on [line 482](human-docs/assets/missing-image.jsonl#L482)
+and exits with status 1. That's the expected result. You can use the same exit code to stop a
+CI job before it allocates a GPU.
+
+</details>
+
+If you'd use this check on your next training run, star Matrix to find it again.
+
 Matrix is an independent derivative of [Halo by White Circle](https://github.com/whitecircle/halo),
 based on Halo 1.3.2 at commit `f8424d3e40b592094a49a57fd72e05b75739a84f`.
 It retains the upstream training engine and license, and adds a Matrix-native control plane for planning,
