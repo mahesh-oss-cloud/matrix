@@ -99,7 +99,7 @@ def test_quarantine_and_publishable_pyproject() -> None:
     project = data["project"]
     assert project["name"] == "whitehalo"
     assert project["requires-python"] == ">=3.12"
-    assert project["license"] == "LicenseRef-Halo"
+    assert project["license"] == "Apache-2.0"
 
     uv_cfg = data["tool"]["uv"]
     assert uv_cfg["exclude-newer"] == f"{QUARANTINE_DAYS} days"
@@ -110,7 +110,7 @@ def test_licenses_match_monorepo_root() -> None:
     """Bundled license files stay byte-identical to the repository root copies."""
     if not (REPO_ROOT / "LICENSE").is_file():
         return
-    for filename in ("LICENSE", "APACHE-2.0.txt"):
+    for filename in ("LICENSE", "NOTICE", "APACHE-2.0.txt"):
         assert (PACKAGE_ROOT / filename).read_bytes() == (REPO_ROOT / filename).read_bytes()
 
 

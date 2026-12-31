@@ -1,0 +1,10 @@
+Matrix
+Copyright (c) 2026 Matrix contributors
+
+This distribution includes modified software from Halo by White Circle, PBC.
+Copyright (c) 2026 White Circle, PBC
+https://github.com/whitecircle/halo
+
+The Matrix contributors adapted the training toolkit and added dataset validation,
+run planning, evaluation and checkpoint utilities. Original file-level notices
+and third-party licenses remain applicable to their respective components.

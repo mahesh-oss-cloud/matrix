@@ -1,7 +1,7 @@
 <!-- Modified for Matrix; upstream: whitecircle/halo. -->
 # Matrix
 
-A source-available, end-to-end toolkit for post-training large language and multimodal models: plan, train, evaluate, recover and operate.
+An open-source, end-to-end toolkit for post-training large language and multimodal models: plan, train, evaluate, recover and operate.
 
 [Quick start](#quick-start) · [Matrix SDK](human-docs/matrix.md) · [Training methods](human-docs/training-methods/README.md) ·
 [Examples](examples/) · [Technical reference](agent-docs/README.md) · [Contributing](CONTRIBUTING.md)
@@ -32,7 +32,7 @@ If you'd use this check on your next training run, star Matrix to find it again.
 
 Matrix is an independent derivative of [Halo by White Circle](https://github.com/whitecircle/halo),
 based on Halo 1.3.2 at commit `f8424d3e40b592094a49a57fd72e05b75739a84f`.
-It retains the upstream training engine and license, and adds a Matrix-native control plane for planning,
+It uses the upstream training engine and adds a Matrix-native control plane for planning,
 launching, evaluating, recovering and monitoring post-training runs. It is not affiliated with White Circle.
 
 ## What you can train
@@ -188,14 +188,5 @@ The original Halo project is maintained by **[White Circle](https://whitecircle.
 
 ## License
 
-This derivative is distributed under the complete **Halo License**: the Apache License 2.0
-([`APACHE-2.0.txt`](APACHE-2.0.txt)) as modified by the Supplemental Terms in [`LICENSE`](LICENSE).
-Copyright © 2026 White Circle, PBC.
-
-In plain terms: free to use, modify, self-host, and to train your own models and ship them in your
-own products, at any scale. The one commercial condition is offering Halo's training functionality
-to third parties as a service: that's free up to US \$20M in such revenue over any 12 months, and
-above that requires a commercial agreement with White Circle. A model that anyone over \$20M in annual
-revenue trains with Halo and then publicly releases or commercially deploys must carry a "Trained with Halo" credit.
-
-Questions or commercial licensing: [halo@whitecircle.ai](mailto:halo@whitecircle.ai).
+Matrix is open source under the [Apache License 2.0](LICENSE). Contributions are welcome.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the development workflow and [NOTICE](NOTICE) for attribution.

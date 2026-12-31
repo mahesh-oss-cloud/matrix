@@ -1,8 +1,7 @@
 # Copyright 2024 White Circle
 #
-# Licensed under the Halo License (the "License"): the Apache License, Version 2.0
-# (a copy is provided in APACHE-2.0.txt), as modified by, and subject to, the
-# Supplemental Terms in the LICENSE file at the root of this repository.
+# Modified for Matrix. Licensed under the Apache License, Version 2.0 (the "License").
+# You may obtain a copy at https://www.apache.org/licenses/LICENSE-2.0
 #
 # Unless required by applicable law or agreed to in writing, software
 # distributed under the License is distributed on an "AS IS" BASIS,

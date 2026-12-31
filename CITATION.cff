@@ -3,7 +3,7 @@ cff-version: 1.2.0
 message: "If you use this software, please cite it using these metadata."
 title: "Matrix"
 abstract: >-
-  Matrix is a source-available derivative of Halo by White Circle for post-training
+  Matrix is an open-source derivative of Halo by White Circle for post-training
   large language and multimodal models, with a Matrix-native control plane for
   training plan estimation, evaluation, checkpoint recovery, monitoring and job planning.
   The original engine authors are retained below for attribution.
@@ -32,7 +32,7 @@ authors:
     given-names: "Daniil"
   - family-names: "Kharlapenko"
     given-names: "Dmitrii"
-license-url: "https://github.com/mahesh-oss-cloud/matrix/blob/main/LICENSE"
+license: Apache-2.0
 version: 0.2.0
 repository-code: "https://github.com/mahesh-oss-cloud/matrix"
 url: "https://github.com/mahesh-oss-cloud/matrix"

@@ -201,7 +201,7 @@ release read off `Dockerfile.vllm` / `Dockerfile.sglang` (`ARG VLLM_VERSION`, `A
   attention kernels, the cutlass-dsl the locked install re-pins and the extras. The build then runs
   `halo --help` and checks the bubblewrap jail's subordinate id maps. DeepEP's kernels need a GPU, so
   they are checked at runtime ([Verifying](#verifying-and-debugging)).
-- **License.** The images are labeled `LicenseRef-Halo` and carry `LICENSE` + `APACHE-2.0.txt`.
+- **License.** The images are labeled `Apache-2.0` and carry `LICENSE`, `NOTICE` and `APACHE-2.0.txt`.
 
 Rebuild after a `pyproject.toml` / `uv.lock` change (run `uv lock` first) or to move Flash Attention,
 DeepEP or the base image.

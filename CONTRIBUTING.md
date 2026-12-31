@@ -25,7 +25,7 @@ disclose the tools and models used, and can explain both expected behavior and f
   [AGENTS.md](AGENTS.md) and [the sensitive-paths list](.github/sensitive-paths).
 - For technical development instructions, see [the engineering guide](agent-docs/contributing/README.md).
 - Signed commits are encouraged. The upstream signed-commit requirement applies to upstream PRs.
-- Preserve the [Halo License](LICENSE), copyright and notices, and identify modified upstream files.
+- Contributions are licensed under the [Apache License 2.0](LICENSE). Preserve copyright notices and [attribution](NOTICE), and identify modified upstream files.
 
 ## Security
 

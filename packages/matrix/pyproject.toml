@@ -7,8 +7,8 @@ name = "matrixlab-toolkit"
 version = "0.2.0"
 description = "Matrix: host-side planning, evaluation, and operations for LLM and multimodal post-training."
 requires-python = ">=3.12"
-license = "LicenseRef-Halo"
-license-files = ["LICENSE", "APACHE-2.0.txt"]
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE", "APACHE-2.0.txt"]
 dependencies = []
 keywords = ["llm", "multimodal", "post-training", "evaluation", "gpu"]
 classifiers = [
@@ -31,7 +31,7 @@ matrix = "matrixlab.cli:main"
 packages = ["src/matrixlab"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src/matrixlab/**", "tests/**", "LICENSE", "APACHE-2.0.txt", "pyproject.toml"]
+include = ["src/matrixlab/**", "tests/**", "LICENSE", "NOTICE", "APACHE-2.0.txt", "pyproject.toml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

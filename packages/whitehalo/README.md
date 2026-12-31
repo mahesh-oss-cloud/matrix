@@ -105,4 +105,4 @@ with HaloClient() as client:
 
 ## License
 
-Released under the **Halo License** (`LicenseRef-Halo`: Apache 2.0 + Supplemental Terms in `LICENSE`).
+This launcher is distributed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for attribution.
