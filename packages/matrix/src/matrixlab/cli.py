@@ -19,6 +19,7 @@ from matrixlab.hardware import probe_gpus
 from matrixlab.launch import build_launch_argv
 from matrixlab.planning import PlanningRequest, plan_training
 from matrixlab.runs import inspect_run, render_dashboard
+from matrixlab.scenarios import replay
 
 
 def _emit(report: object, output: Path | None = None) -> None:
@@ -38,7 +39,7 @@ def _run_script(repo: Path, relative: str, arguments: list[str]) -> int:
 
 
 def _build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="matrix", description="Matrix post-training control plane")
+    parser = argparse.ArgumentParser(prog="matrix", description="Matrix runtime safety and post-training")
     parser.add_argument("--version", action="version", version=f"Matrix {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("hardware", help="Inspect visible NVIDIA GPU memory (no CUDA import).")
@@ -105,6 +106,10 @@ def _build_parser() -> argparse.ArgumentParser:
     launch_mode = launch.add_mutually_exclusive_group()
     launch_mode.add_argument("--execute", action="store_true", help="Request the actual launcher to start a job.")
     launch_mode.add_argument("--check", action="store_true", help="Request the compatible launcher's dry run.")
+
+    safety = commands.add_parser("safety", help="Replay a JSON policy suite without external calls.")
+    safety.add_argument("suite", type=Path)
+    safety.add_argument("--output", type=Path)
 
     audit = commands.add_parser("audit", help="Check train and holdout JSONL for overlapping examples.")
     audit.add_argument("train", type=Path)
@@ -258,6 +263,10 @@ def _dispatch(args: argparse.Namespace) -> int:
         _emit(build_kubernetes_job(request), args.output)
     elif args.command == "launch":
         return _launch(args)
+    elif args.command == "safety":
+        report = replay(args.suite)
+        _emit(report, args.output)
+        return 0 if report["passed"] else 1
     elif args.command == "audit":
         audit_report = audit_splits(
             args.train,

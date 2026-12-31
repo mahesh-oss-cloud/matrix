@@ -1,9 +1,9 @@
 <!-- Modified for Matrix; upstream: whitecircle/halo. -->
 # Matrix
 
-An open-source, end-to-end toolkit for post-training large language and multimodal models: plan, train, evaluate, recover and operate.
+Open-source runtime safety and post-training for AI applications. Check what agents can do, test policies locally and train language and multimodal models.
 
-[Try a release check](#try-a-support-ticket-release-check) · [Quick start](#quick-start) · [Matrix SDK](human-docs/matrix.md) · [Training methods](human-docs/training-methods/README.md) ·
+[Runtime safety](human-docs/safety.md) · [Try a release check](#try-a-support-ticket-release-check) · [Quick start](#quick-start) · [Matrix SDK](human-docs/matrix.md) · [Training methods](human-docs/training-methods/README.md) ·
 [Examples](examples/) · [Technical reference](agent-docs/README.md) · [Contributing](CONTRIBUTING.md)
 
 [![Matrix launch video showing how to check a dataset and plan a training run](human-docs/assets/matrix-launch.jpg)](https://github.com/mahesh-oss-cloud/matrix/raw/refs/heads/main/human-docs/assets/matrix-launch.mp4)
@@ -34,6 +34,23 @@ Matrix is an independent derivative of [Halo by White Circle](https://github.com
 based on Halo 1.3.2 at commit `f8424d3e40b592094a49a57fd72e05b75739a84f`.
 It uses the upstream training engine and adds a Matrix-native control plane for planning,
 launching, evaluating, recovering and monitoring post-training runs. It is not affiliated with White Circle.
+
+## Try runtime safety
+
+A support agent looks up a ticket. Matrix routes a refund exception to review, blocks a claim
+that disagrees with the ticket and stops a suspicious prompt before the model runs.
+
+Run the [local demo](examples/matrix/supervise.py) and [ten policy checks](examples/matrix/safety.json)
+from the repository root with Python 3.12 or newer. Both use synthetic data and run offline.
+
+```bash
+export PYTHONPATH=packages/matrix/src
+python3 examples/matrix/supervise.py
+python3 -m matrixlab safety examples/matrix/safety.json
+```
+
+The [SDK guide](human-docs/safety.md) covers enforcement, review routing, trusted verification
+and the limits of pattern matching.
 
 ## Try a support ticket release check
 

@@ -7,9 +7,14 @@ from matrixlab.hardware import probe_gpus
 from matrixlab.launch import build_launch_argv
 from matrixlab.planning import PlanningRequest, plan_training
 from matrixlab.runs import inspect_run, render_dashboard
+from matrixlab.safety import Blocked, Decision, Policy, Supervisor
 
 __version__ = "0.2.0"
 __all__ = [
+    "Blocked",
+    "Decision",
+    "Policy",
+    "Supervisor",
     "KubernetesJob",
     "PlanningRequest",
     "audit_splits",
