@@ -6,6 +6,10 @@ A source-available, end-to-end toolkit for post-training large language and mult
 [Quick start](#quick-start) · [Matrix SDK](human-docs/matrix.md) · [Training methods](human-docs/training-methods/README.md) ·
 [Examples](examples/) · [Technical reference](agent-docs/README.md) · [Contributing](CONTRIBUTING.md)
 
+[![Matrix launch video showing how to check a dataset and plan a training run](human-docs/assets/matrix-launch.jpg)](https://github.com/mahesh-oss-cloud/matrix/raw/refs/heads/main/human-docs/assets/matrix-launch.mp4)
+
+[Watch the launch video](https://github.com/mahesh-oss-cloud/matrix/raw/refs/heads/main/human-docs/assets/matrix-launch.mp4) (40 seconds, 8.7 MB MP4). The demo uses synthetic data and a simulated training run.
+
 Matrix is an independent derivative of [Halo by White Circle](https://github.com/whitecircle/halo),
 based on Halo 1.3.2 at commit `f8424d3e40b592094a49a57fd72e05b75739a84f`.
 It retains the upstream training engine and license, and adds a Matrix-native control plane for planning,
