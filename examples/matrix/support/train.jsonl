@@ -1,0 +1,3 @@
+{"id":"t1","account":"acme","question":"How do I add a teammate?","label":"access"}
+{"id":"t2","account":"pine","question":"I need a copy of my receipt","label":"billing"}
+{"id":"t3","account":"fern","question":"Can I export my data?","label":"export"}

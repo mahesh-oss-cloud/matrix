@@ -44,17 +44,71 @@ matrix plan --parameters 1000000000 --hidden-size 2048 --layers 20 \
 
 Use `matrix hardware` to read current NVIDIA driver-reported memory, or `--detect-gpus` instead of
 `--gpu-memory-gib` to plan against the least free memory among the first requested devices (all
-reported devices if `--gpu-count` is omitted). This is not a scheduler allocation or CUDA visibility
-check. Use manual values if you plan for a specific GPU assignment. Check the runtime's supported
+reported devices if `--gpu-count` is omitted). Detection cannot verify scheduler allocations or CUDA
+visibility. Use manual values if you plan for a specific GPU assignment. Check the runtime's supported
 model and hardware combination before launching.
 
 The report includes memory by component, headroom, assumptions, the recommended number of devices,
 per-device batch size, gradient accumulation steps and feasibility. Exit codes are 0 for a fitting
-estimate, 1 for an infeasible estimate and 2 for invalid inputs. This is a heuristic for replicated
+estimate, 1 for an infeasible estimate and 2 for invalid inputs. The planner estimates replicated
 dense **text SFT** with BF16 weights/compute, FP32 gradients/Adam state and memory-efficient attention.
 It covers full, LoRA and QLoRA sizing, not actual GPU allocations. It takes no memory credit for
 FSDP or other sharding, and does not model multimodal towers, MoE, preference objectives or RL
 rollout servers. Always profile a short representative run before committing to a long job.
+
+## Check for training data in the holdout
+
+Run `matrix audit` before training. It reads two local JSONL files without changing them. The
+installed package works outside the repository. This example uses the synthetic
+[support tickets](../examples/matrix/support/) from a checkout.
+
+```bash
+d=examples/matrix/support
+matrix audit "$d/train.jsonl" "$d/leaky.jsonl" --key-field question --group-field account
+```
+
+Two holdout rows overlap. Line 1 belongs to a training account. Line 2 repeats a training question
+under a different account. For each finding, `line` points to the flagged row and `first_line`
+points to the matching training row. Count each affected holdout row once with `overlapping_rows`,
+even if several rules matched. Use physical line numbers, including blank lines.
+
+| Option | What Matrix compares |
+| --- | --- |
+| No flags | Whole JSON objects, ignoring object key order and formatting. Array order, string case and spaces inside strings matter. |
+| `--key-field question` | One top-level value instead of the entire row. Useful when the same prompt has different labels or IDs. |
+| `--group-field account` | Also check a string or integer group ID. Use consistent types across files. |
+| `--media-field images` | Also compare file bytes, even after a rename. Each row needs a relative local path or a nonempty list of them. |
+
+Media paths resolve below each JSONL file's parent directory. Pass `--media-root DIR` for a shared
+root. Matrix rejects paths that resolve outside it. Identical files within a row count as
+`repeated_media`. They may describe a valid unchanged pair, so only `--strict` makes this warning
+fail the check. For that warning both line numbers refer to the same row. Re-encoded images,
+paraphrases and semantic duplicates can escape detection.
+
+Reports include counts and up to 20 examples with locations, without input values or media paths.
+Use `--max-examples 0` for counts alone or `--output audit.json` to save a new file. The maximum is
+1,000 examples. Each split accepts up to 100,000 records, each line up to 1 MiB, and both files
+together up to 250,000 media references. Missing selected fields, unreadable media, malformed
+records and empty splits stop the audit. Use [dataset validation](#validate-datasets-and-launch)
+separately to check conversation structure.
+
+### Run both checks in CI
+
+With Matrix installed, this Bash step stops on a failed check. Use a fresh output directory for
+each build. Replace the example paths with your own files and run inference on the checked holdout
+before scoring. Matrix cannot verify that predictions came from that file.
+
+```bash
+set -e
+d=examples/matrix/support
+matrix audit "$d/train.jsonl" "$d/holdout.jsonl" --key-field question --group-field account
+matrix evaluate "$d/candidate.jsonl" --baseline "$d/baseline.jsonl" --max-regressions 0
+```
+
+The audit passes and the example comparison fails by design. Both commands return 0 for a pass,
+1 for a failed check with a report and 2 for invalid inputs or I/O errors. In Python, use
+`audit_splits(train, holdout, key_field="question", group_field="account")["passed"]` from
+`matrixlab`. The SDK raises `ValueError` for malformed data.
 
 ## Validate datasets and launch
 
@@ -95,12 +149,24 @@ matrix evaluate candidate.jsonl --baseline baseline.jsonl \
 ```
 
 Results contain macro-average normalized exact match and multiset whitespace-token F1 (0–1), with
-Unicode NFKC, case folding and whitespace collapse; punctuation is preserved. The paired comparison
+Unicode NFKC, case folding and whitespace collapse. Scoring preserves punctuation. The paired comparison
 requires identical row IDs and reference strings in both files, regardless of row order. It reports
 candidate-minus-baseline deltas and optional seeded, paired 95% percentile bootstrap intervals.
-File SHA-256 fingerprints, metric specification and Unicode version identify the data and protocol;
-raw predictions and IDs are not in the summary. This is a narrow answer-matching metric, not a
-substitute for subjective quality, task-specific metrics, or independently executed inference.
+File SHA-256 fingerprints, metric specification and Unicode version identify the data and protocol.
+The report omits raw predictions and IDs. For subjective tasks, review answers separately or
+choose a metric that reflects the task.
+
+### Catch regressions hidden by averages
+
+Add `--max-regressions N` with `--baseline` to allow at most N formerly correct answers to lose
+their normalized exact match. Fixes elsewhere do not offset losses. The `regression_check` object
+reports `passed`, `regressed`, `improved`, `unchanged` and the first 20 affected `candidate_lines`
+in candidate file order. The limit applies to all rows. An unchanged exact-match result can
+still have a different token F1. Without the flag, the command only reports scores.
+
+In Python, run `report = compare(baseline, candidate, max_regressions=0)` and inspect
+`report["regression_check"]["passed"]`. Choose the budget for your task. For a routing label
+a punctuation change might break a parser, while a free-form answer may need human review.
 
 ## Inspect and recover runs
 

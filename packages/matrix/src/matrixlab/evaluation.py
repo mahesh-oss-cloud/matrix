@@ -58,7 +58,17 @@ class EvaluationReport(BenchmarkSummary):
     bootstrap: NotRequired[BootstrapReport]
 
 
+class RegressionCheck(TypedDict):
+    passed: bool
+    max_regressions: int
+    regressed: int
+    improved: int
+    unchanged: int
+    candidate_lines: list[int]
+
+
 class ComparisonReport(TypedDict):
+    regression_check: NotRequired[RegressionCheck]
     schema_version: int
     metric_spec: str
     unicode_version: str
@@ -280,10 +290,39 @@ def evaluate(path: str | Path, *, bootstrap_samples: int = 0, seed: int = 0) -> 
     return report
 
 
+def _check_regressions(before: _Dataset, after: _Dataset, limit: int) -> RegressionCheck:
+    # The loader rejects blank lines and duplicate IDs, so insertion order gives physical lines.
+    lines: list[int] = []
+    regressed = improved = 0
+    for line, (row_id, current) in enumerate(after.rows.items(), 1):
+        previous = before.rows[row_id].score.exact_match
+        if current.score.exact_match < previous:
+            regressed += 1
+            if len(lines) < 20:
+                lines.append(line)
+        elif current.score.exact_match > previous:
+            improved += 1
+    return RegressionCheck(
+        passed=regressed <= limit,
+        max_regressions=limit,
+        regressed=regressed,
+        improved=improved,
+        unchanged=len(after.rows) - regressed - improved,
+        candidate_lines=lines,
+    )
+
+
 def compare(
-    baseline: str | Path, candidate: str | Path, *, bootstrap_samples: int = 0, seed: int = 0
+    baseline: str | Path,
+    candidate: str | Path,
+    *,
+    bootstrap_samples: int = 0,
+    seed: int = 0,
+    max_regressions: int | None = None,
 ) -> ComparisonReport:
-    """Compare predictions on identical ids and exact references; optionally bootstrap the paired delta."""
+    """Compare identical IDs and references. Optionally limit lost exact matches and bootstrap paired deltas."""
+    if max_regressions is not None and (type(max_regressions) is not int or max_regressions < 0):
+        raise EvaluationError("max_regressions must be a nonnegative integer")
     _validate_bootstrap_settings(bootstrap_samples, seed)
     before = _load_dataset(baseline, "baseline")
     after = _load_dataset(candidate, "candidate")
@@ -309,6 +348,8 @@ def compare(
         "candidate": _summary(after, after_scores),
         "delta": _mean(changes),
     }
+    if max_regressions is not None:
+        report["regression_check"] = _check_regressions(before, after, max_regressions)
     if bootstrap_samples:
         report["bootstrap"] = _bootstrap(changes, bootstrap_samples, seed)
     return report

@@ -3,7 +3,7 @@
 
 An open-source, end-to-end toolkit for post-training large language and multimodal models: plan, train, evaluate, recover and operate.
 
-[Quick start](#quick-start) · [Matrix SDK](human-docs/matrix.md) · [Training methods](human-docs/training-methods/README.md) ·
+[Try a release check](#try-a-support-ticket-release-check) · [Quick start](#quick-start) · [Matrix SDK](human-docs/matrix.md) · [Training methods](human-docs/training-methods/README.md) ·
 [Examples](examples/) · [Technical reference](agent-docs/README.md) · [Contributing](CONTRIBUTING.md)
 
 [![Matrix launch video showing how to check a dataset and plan a training run](human-docs/assets/matrix-launch.jpg)](https://github.com/mahesh-oss-cloud/matrix/raw/refs/heads/main/human-docs/assets/matrix-launch.mp4)
@@ -34,6 +34,26 @@ Matrix is an independent derivative of [Halo by White Circle](https://github.com
 based on Halo 1.3.2 at commit `f8424d3e40b592094a49a57fd72e05b75739a84f`.
 It uses the upstream training engine and adds a Matrix-native control plane for planning,
 launching, evaluating, recovering and monitoring post-training runs. It is not affiliated with White Circle.
+
+## Try a support ticket release check
+
+Would you ship a new model that fixes expired invites but starts sending billing questions to the
+access team? Both models in this [three-ticket example](examples/matrix/support/) get two answers
+right. Matrix shows which answer broke.
+
+From a fresh checkout, run these commands in Bash with Python 3.12 or newer. All data is synthetic.
+You need no GPU, model weights or API key.
+
+```bash
+export PYTHONPATH=packages/matrix/src
+d=examples/matrix/support
+python3 -m matrixlab audit "$d/train.jsonl" "$d/holdout.jsonl" --key-field question --group-field account
+python3 -m matrixlab evaluate "$d/candidate.jsonl" --baseline "$d/baseline.jsonl" --max-regressions 0
+```
+
+The audit passes. The comparison exits with code 1 because line 3 of the candidate file lost
+an exact match. To see a data leak, replace `holdout.jsonl` with `leaky.jsonl` in the audit.
+[Set up these checks in CI](human-docs/matrix.md#check-for-training-data-in-the-holdout).
 
 ## What you can train
 

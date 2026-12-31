@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from matrixlab import __version__
+from matrixlab.audit import audit_splits
 from matrixlab.cloud import KubernetesJob, build_kubernetes_job
 from matrixlab.evaluation import compare, evaluate
 from matrixlab.hardware import probe_gpus
@@ -63,6 +64,11 @@ def _build_parser() -> argparse.ArgumentParser:
     evaluation.add_argument("predictions", type=Path)
     evaluation.add_argument("--baseline", type=Path)
     evaluation.add_argument("--bootstrap-samples", type=int, default=0)
+    evaluation.add_argument(
+        "--max-regressions",
+        type=int,
+        help="Fail if more than N previously exact answers stop matching. Requires --baseline.",
+    )
     evaluation.add_argument("--seed", type=int, default=0)
     evaluation.add_argument("--output", type=Path)
 
@@ -99,6 +105,17 @@ def _build_parser() -> argparse.ArgumentParser:
     launch_mode = launch.add_mutually_exclusive_group()
     launch_mode.add_argument("--execute", action="store_true", help="Request the actual launcher to start a job.")
     launch_mode.add_argument("--check", action="store_true", help="Request the compatible launcher's dry run.")
+
+    audit = commands.add_parser("audit", help="Check train and holdout JSONL for overlapping examples.")
+    audit.add_argument("train", type=Path)
+    audit.add_argument("holdout", type=Path)
+    audit.add_argument("--key-field", help="Compare this top-level field instead of the entire record.")
+    audit.add_argument("--group-field", help="Flag shared group IDs, e.g. customer_id.")
+    audit.add_argument("--media-field", help="Compare file bytes for a local path or list of paths in each row.")
+    audit.add_argument("--media-root", type=Path, help="Shared media directory. Defaults to each JSONL parent.")
+    audit.add_argument("--strict", action="store_true", help="Also fail on identical files within one example.")
+    audit.add_argument("--max-examples", type=int, default=20, help="Limit reported locations (0 to 1000).")
+    audit.add_argument("--output", type=Path, help="Write JSON to a new file instead of stdout.")
 
     data = commands.add_parser("dataset", help="Validate local SFT and multimodal JSONL before training.")
     data.add_argument("dataset", type=Path)
@@ -207,12 +224,15 @@ def _dispatch(args: argparse.Namespace) -> int:
         return _plan(args)
     elif args.command == "evaluate":
         options = {"bootstrap_samples": args.bootstrap_samples, "seed": args.seed}
-        report = (
-            compare(args.baseline, args.predictions, **options)
-            if args.baseline
-            else evaluate(args.predictions, **options)
-        )
-        _emit(report, args.output)
+        if args.baseline:
+            comparison = compare(args.baseline, args.predictions, max_regressions=args.max_regressions, **options)
+            _emit(comparison, args.output)
+            if "regression_check" in comparison and not comparison["regression_check"]["passed"]:
+                return 1
+        else:
+            if args.max_regressions is not None:
+                raise ValueError("--max-regressions requires --baseline")
+            _emit(evaluate(args.predictions, **options), args.output)
     elif args.command == "status":
         _emit(inspect_run(args.run_dir, history_limit=args.history_limit))
     elif args.command == "dashboard":
@@ -238,6 +258,19 @@ def _dispatch(args: argparse.Namespace) -> int:
         _emit(build_kubernetes_job(request), args.output)
     elif args.command == "launch":
         return _launch(args)
+    elif args.command == "audit":
+        audit_report = audit_splits(
+            args.train,
+            args.holdout,
+            key_field=args.key_field,
+            group_field=args.group_field,
+            media_field=args.media_field,
+            media_root=args.media_root,
+            max_examples=args.max_examples,
+            strict=args.strict,
+        )
+        _emit(audit_report, args.output)
+        return 0 if audit_report["passed"] else 1
     elif args.command == "dataset":
         return _dataset(args)
     elif args.command == "checkpoint":
