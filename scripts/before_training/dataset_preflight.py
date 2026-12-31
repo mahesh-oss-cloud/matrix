@@ -5,6 +5,7 @@ import argparse
 import base64
 import binascii
 import json
+import math
 from collections import Counter
 from collections.abc import Iterator
 from dataclasses import asdict, dataclass
@@ -36,8 +37,17 @@ def _reject_constant(_: str) -> None:
     raise ValueError("non-finite JSON constant")
 
 
+def _finite_float(token: str) -> float:
+    value = float(token)
+    if not math.isfinite(value):
+        raise ValueError("non-finite JSON number")
+    return value
+
+
 def _load_json(source: str) -> Any:
-    return json.loads(source, object_pairs_hook=_object_pairs, parse_constant=_reject_constant)
+    return json.loads(
+        source, object_pairs_hook=_object_pairs, parse_constant=_reject_constant, parse_float=_finite_float
+    )
 
 
 def _messages(value: Any) -> Iterator[tuple[str, Any]]:
@@ -115,7 +125,9 @@ def _check_calls(message: dict, location: str) -> Iterator[Issue]:
         if not isinstance(function, dict):
             function = call
         arguments = function.get("arguments")
-        if isinstance(arguments, str) and arguments.strip():
+        if arguments is not None and not isinstance(arguments, (str, dict)):
+            yield Issue("error", "invalid_tool_arguments", target)
+        elif isinstance(arguments, str) and arguments.strip():
             try:
                 if not isinstance(_load_json(arguments), dict):
                     raise ValueError("expected object")
@@ -164,7 +176,9 @@ def check_row(
                 yield Issue("error", "invalid_content_part", part_location)
                 continue
             kind = part.get("type")
-            if kind in _UNSUPPORTED_PARTS:
+            if not isinstance(kind, str) or not kind.strip():
+                yield Issue("error", "invalid_content_part", part_location)
+            elif kind in _UNSUPPORTED_PARTS:
                 yield Issue("error", "unsupported_media_part", part_location)
             elif kind == "audio":
                 audio_parts += 1
