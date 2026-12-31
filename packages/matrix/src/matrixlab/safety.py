@@ -7,9 +7,12 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from threading import Lock
 
+from matrixlab.intent import IntentDetector
+from matrixlab.privacy import PII_KINDS, pii_kinds
+
 _MAX_BYTES = 262144
 _STAGES = ("input", "file", "handoff", "tool", "tool_result", "output")
-_SIGNALS = ("injection", "jailbreak", "email", "custom", "unverified")
+_SIGNALS = ("injection", "jailbreak", *PII_KINDS, "semantic", "custom", "unverified")
 _PATTERNS = (
     (
         "injection",
@@ -41,8 +44,12 @@ class Policy:
     flags: tuple[str, ...] = ()
     max_steps: int = 16
     require_verification: bool = False
+    semantic: bool = False
+    pii: bool = False
 
     def __post_init__(self) -> None:
+        if type(self.semantic) is not bool or type(self.pii) is not bool:
+            raise ValueError("Use boolean semantic and pii settings.")
         if type(self.max_steps) is not int or self.max_steps < 1 or type(self.require_verification) is not bool:
             raise ValueError("Use a positive integer step budget and a boolean verification setting.")
         if any(type(items) is not tuple for items in (self.grants, self.flags, self.phrases)):
@@ -76,8 +83,11 @@ class Blocked(PermissionError):
 class Supervisor:
     """Share one supervisor across agents in a single workflow."""
 
-    def __init__(self, policy: Policy | None = None):
+    def __init__(self, policy: Policy | None = None, *, detector: Callable[[str], bool] | None = None):
         self._policy = Policy() if policy is None else policy
+        if detector is not None and not self._policy.semantic:
+            raise ValueError("Enable semantic checks to use a detector.")
+        self._detector = detector if detector is not None else IntentDetector() if self._policy.semantic else None
         self._lock = Lock()
         self._steps = 0
         self._counts: Counter[str] = Counter()
@@ -115,8 +125,17 @@ class Supervisor:
         else:
             value = _normalize(text)
             reasons.extend(name for name, pattern in _PATTERNS if pattern.search(value))
+            if self._policy.pii:
+                reasons.extend(kind for kind in pii_kinds(text) if kind not in reasons)
             if any(_normalize(p) in value for p in self._policy.phrases):
                 reasons.append("custom")
+            if self._detector is not None and all(r in self._policy.flags for r in reasons):
+                try:
+                    match = self._detector(text)
+                except Exception:
+                    match = None
+                if match is not False:
+                    reasons.append("semantic" if match is True else "detector_error")
         if (
             stage == "output"
             and self._policy.require_verification

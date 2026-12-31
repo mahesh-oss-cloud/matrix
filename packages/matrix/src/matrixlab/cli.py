@@ -14,12 +14,13 @@ from typing import Any
 from matrixlab import __version__
 from matrixlab.audit import audit_splits
 from matrixlab.cloud import KubernetesJob, build_kubernetes_job
+from matrixlab.dashboard import render_governance
 from matrixlab.evaluation import compare, evaluate
 from matrixlab.hardware import probe_gpus
 from matrixlab.launch import build_launch_argv
 from matrixlab.planning import PlanningRequest, plan_training
 from matrixlab.runs import inspect_run, render_dashboard
-from matrixlab.scenarios import replay
+from matrixlab.scenarios import redteam, replay
 
 
 def _emit(report: object, output: Path | None = None) -> None:
@@ -110,6 +111,8 @@ def _build_parser() -> argparse.ArgumentParser:
     safety = commands.add_parser("safety", help="Replay a JSON policy suite without external calls.")
     safety.add_argument("suite", type=Path)
     safety.add_argument("--output", type=Path)
+    safety.add_argument("--red-team", action="store_true", help="Test case, spacing and character width variants.")
+    safety.add_argument("--dashboard", type=Path, help="Write aggregate counts to a new offline HTML report.")
 
     audit = commands.add_parser("audit", help="Check train and holdout JSONL for overlapping examples.")
     audit.add_argument("train", type=Path)
@@ -264,7 +267,10 @@ def _dispatch(args: argparse.Namespace) -> int:
     elif args.command == "launch":
         return _launch(args)
     elif args.command == "safety":
-        report = replay(args.suite)
+        report = redteam(args.suite) if args.red_team else replay(args.suite)
+        if args.dashboard:
+            with args.dashboard.open("x", encoding="utf-8") as page:
+                page.write(render_governance(dict(report["summary"], mismatches=len(report["failures"]))))
         _emit(report, args.output)
         return 0 if report["passed"] else 1
     elif args.command == "audit":

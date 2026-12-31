@@ -35,6 +35,21 @@ based on Halo 1.3.2 at commit `f8424d3e40b592094a49a57fd72e05b75739a84f`.
 It uses the upstream training engine and adds a Matrix-native control plane for planning,
 launching, evaluating, recovering and monitoring post-training runs. It is not affiliated with White Circle.
 
+## Test a policy and open the dashboard
+
+Run the [governance suite](examples/matrix/governance.json) with Python 3.12 or newer.
+It checks 16 synthetic events in four forms, including a paraphrased instruction, a tool
+request from the wrong agent and personal identifiers in replies.
+
+```bash
+PYTHONPATH=packages/matrix/src python3 -m matrixlab safety examples/matrix/governance.json --red-team --dashboard governance.html
+```
+
+Open the new governance.html file locally. Switch between counts and percentages and
+inspect the signals that triggered each category of decision. The report contains
+aggregate counts. [Connect a model through HTTP](human-docs/safety.md#serve-a-model-over-http)
+or [configure intent detection and redaction](human-docs/safety.md#check-intent-and-personal-data).
+
 ## Try runtime safety
 
 A support agent looks up a ticket. Matrix routes a refund exception to review, blocks a claim

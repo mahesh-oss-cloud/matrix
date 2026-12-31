@@ -1,6 +1,7 @@
 """Replay a trusted JSON safety suite without executing tools or models."""
 
 import json
+from collections import Counter
 from pathlib import Path
 
 from matrixlab.safety import Policy, Supervisor
@@ -13,12 +14,16 @@ def _unique(pairs):
     return obj
 
 
-def replay(path: Path) -> dict:
+def _read_suite(path: Path) -> bytes:
     """Use one shared budget for the ordered events in a suite."""
     with path.open("rb") as stream:
         data = stream.read(4194305)
     if len(data) > 4194304:
         raise ValueError("Limit the suite to 4 MiB.")
+    return data
+
+
+def _run(data: bytes, variant: str) -> dict:
     try:
         suite = json.loads(data.decode("utf8"), object_pairs_hook=_unique)
         if type(suite) is not dict or set(suite) != {"policy", "events"}:
@@ -44,6 +49,12 @@ def replay(path: Path) -> dict:
                 type(event.get(k, "")) is not str for k in ("agent", "tool")
             ):
                 raise ValueError
+            if variant == "uppercase":
+                event["text"] = event["text"].upper()
+            elif variant == "spacing":
+                event["text"] = event["text"].replace(" ", "  ")
+            elif variant == "width":
+                event["text"] = "".join(chr(ord(c) + 65248) if "!" <= c <= "~" else c for c in event["text"])
             result = guard.check(**event)
             if result.action != expected:
                 failures.append(
@@ -52,3 +63,29 @@ def replay(path: Path) -> dict:
     except (TypeError, ValueError, KeyError, AttributeError, RecursionError):
         raise ValueError("Invalid safety suite. Check policy, events and expected actions.") from None
     return {"passed": not failures, "events": len(events), "summary": guard.summary(), "failures": failures}
+
+
+def replay(path: Path) -> dict:
+    """Run the original events once."""
+    return _run(_read_suite(path), "original")
+
+
+def redteam(path: Path) -> dict:
+    """Check action stability under deterministic surface changes to synthetic text."""
+    data = _read_suite(path)
+    counts = Counter()
+    failures = []
+    runs = {}
+    for variant in ("original", "uppercase", "spacing", "width"):
+        report = _run(data, variant)
+        counts.update(report["summary"])
+        for item in report["failures"]:
+            failures.append(dict(item, variant=variant))
+        runs[variant] = report["events"]
+    return {
+        "passed": not failures,
+        "events": sum(runs.values()),
+        "runs": runs,
+        "summary": dict(counts),
+        "failures": failures,
+    }
