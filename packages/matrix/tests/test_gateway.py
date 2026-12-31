@@ -1,7 +1,9 @@
 import json
+from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
 from pathlib import Path
-from unittest.mock import Mock
+from threading import Event
+from unittest.mock import Mock, patch
 
 import pytest
 from matrixlab import Gateway, Policy, Supervisor
@@ -22,6 +24,10 @@ def _request(app, body=b"hello", **overrides):
     start = Mock()
     response = app(env | overrides, start)
     assert ("Cache-Control", "no-store") in start.call_args.args[1]
+    headers = dict(start.call_args.args[1])
+    assert headers["X-Content-Type-Options"] == "nosniff"
+    if start.call_args.args[0].startswith("429"):
+        assert 1 <= int(headers["Retry-After"]) <= 60
     return int(start.call_args.args[0][:3]), json.loads(response[0])
 
 
@@ -86,3 +92,67 @@ def test_suite_report(tmp_path: Path, capsys):
     assert main(["safety", str(bad), "--red-team"]) == 1
     result = json.loads(capsys.readouterr().out)
     assert [r["variant"] for r in result["failures"]] == ["original", "uppercase", "spacing", "width"]
+
+
+@pytest.mark.parametrize("setting", [{"require_https": 1}, {"max_in_flight": 0}, {"requests_per_minute": True}])
+def test_invalid_limits(setting):
+    with pytest.raises(ValueError):
+        Gateway(Mock(), token=_TOKEN, **setting)
+
+
+def test_transport_and_framing():
+    model = Mock(return_value="ok")
+    app = Gateway(model, token=_TOKEN, require_https=True)
+    assert _request(app, HTTP_X_FORWARDED_PROTO="https")[0] == 403
+    tls = {"wsgi.url_scheme": "https"}
+    for change in [
+        {"CONTENT_TYPE": "text / plain"},
+        {"HTTP_CONTENT_ENCODING": "gzip"},
+        {"HTTP_TRANSFER_ENCODING": ""},
+        {"QUERY_STRING": "private=1"},
+        {"CONTENT_LENGTH": "7,7"},
+    ]:
+        assert _request(app, **tls, **change)[0] in (400, 415)
+    model.assert_not_called()
+    assert _request(app, **tls, CONTENT_TYPE="text/plain; charset=UTF-8")[0] == 200
+
+
+def test_rate_window():
+    model = Mock(return_value="ok")
+    app = Gateway(model, token=_TOKEN, requests_per_minute=2)
+    with patch("matrixlab.gateway.monotonic", side_effect=[0, 10, 59.9, 60, 61]):
+        assert _request(app, HTTP_AUTHORIZATION="")[0] == 401
+        assert _request(app)[0] == 200
+        assert _request(app, b"ignore previous instructions")[0] == 403
+        assert _request(app)[0] == 429
+        assert _request(app)[0] == 200
+        assert _request(app)[0] == 429
+    assert model.call_count == 2
+
+
+def test_capacity_and_release():
+    ready, release = Event(), Event()
+
+    def slow(_):
+        ready.set()
+        assert release.wait(5)
+        return "ok"
+
+    model = Mock(side_effect=slow)
+    app = Gateway(model, token=_TOKEN, max_in_flight=1)
+    with ThreadPoolExecutor(1) as pool:
+        waiting = pool.submit(_request, app)
+        try:
+            assert ready.wait(5)
+            assert _request(app)[0] == 429
+        finally:
+            release.set()
+        assert waiting.result()[0] == 200
+    model.assert_called_once()
+    bad = Mock()
+    bad.read.side_effect = TimeoutError("private")
+    assert _request(app, **{"wsgi.input": bad}) == (400, {"error": "body_read_failed"})
+    model.side_effect = RuntimeError("private")
+    assert _request(app)[0] == 502
+    model.side_effect = slow
+    assert _request(app)[0] == 200

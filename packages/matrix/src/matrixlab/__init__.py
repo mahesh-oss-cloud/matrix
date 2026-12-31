@@ -8,6 +8,7 @@ from matrixlab.gateway import Gateway
 from matrixlab.hardware import probe_gpus
 from matrixlab.intent import IntentDetector
 from matrixlab.launch import build_launch_argv
+from matrixlab.live import Trial, live_checks
 from matrixlab.planning import PlanningRequest, plan_training
 from matrixlab.privacy import pii_kinds, redact
 from matrixlab.runs import inspect_run, render_dashboard
@@ -16,6 +17,8 @@ from matrixlab.scenarios import redteam
 
 __version__ = "0.2.0"
 __all__ = [
+    "Trial",
+    "live_checks",
     "IntentDetector",
     "Gateway",
     "pii_kinds",

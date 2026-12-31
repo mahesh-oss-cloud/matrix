@@ -50,6 +50,9 @@ inspect the signals that triggered each category of decision. The report contain
 aggregate counts. [Connect a model through HTTP](human-docs/safety.md#serve-a-model-over-http)
 or [configure intent detection and redaction](human-docs/safety.md#check-intent-and-personal-data).
 
+For real inference, run [live model checks](human-docs/safety.md#run-live-checks)
+or configure [HTTPS and gateway limits](human-docs/gateway.md).
+
 ## Try runtime safety
 
 A support agent looks up a ticket. Matrix routes a refund exception to review, blocks a claim
@@ -101,6 +104,17 @@ an exact match. To see a data leak, replace `holdout.jsonl` with `leaky.jsonl` i
 The engine uses Hugging Face Transformers, TRL, and Accelerate with native PyTorch FSDP2, expert,
 context, tensor, expert-tensor and pipeline parallelism. See the [supported matrix](human-docs/supported-matrix.md)
 before selecting a model or a parallelism combination.
+
+### Train and reload a model
+
+Start with the [native CPU check](human-docs/onboarding.md#run-a-native-cpu-check).
+It trains tiny dense and MoE models for one step, reloads the weights and checks the logits.
+
+On Hopper and Blackwell, select a [supported parallel layout](human-docs/parallelism.md).
+FSDP2 handles data parallelism. Tensor, context, expert and pipeline sharding have
+[combination limits](agent-docs/parallelism/README.md#stacking-the-dimensions).
+FlashAttention, Liger fused linear cross-entropy and grouped expert GEMM depend on the model,
+precision and hardware. See the [training checklist](human-docs/measurements.md).
 
 ## What's new in Matrix
 
@@ -195,6 +209,8 @@ interfaces; their upstream prebuilt images and published package are not Matrix 
 | `human-docs/`, `agent-docs/` | User and technical documentation |
 
 ## Benchmarks
+
+[Compare matched runs](human-docs/measurements.md#compare-three-engines) with Matrix, TRL and Megatron Bridge.
 
 The [performance guide](human-docs/performance.md) preserves upstream Halo measurements and
 their hardware and test conditions. They are historical upstream results. Contributions that measure throughput, peak memory or quality on this checkout are welcome.

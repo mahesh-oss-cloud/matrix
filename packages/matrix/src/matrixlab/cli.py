@@ -21,6 +21,7 @@ from matrixlab.launch import build_launch_argv
 from matrixlab.planning import PlanningRequest, plan_training
 from matrixlab.runs import inspect_run, render_dashboard
 from matrixlab.scenarios import redteam, replay
+from matrixlab.throughput import compare_throughput
 
 
 def _emit(report: object, output: Path | None = None) -> None:
@@ -107,6 +108,10 @@ def _build_parser() -> argparse.ArgumentParser:
     launch_mode = launch.add_mutually_exclusive_group()
     launch_mode.add_argument("--execute", action="store_true", help="Request the actual launcher to start a job.")
     launch_mode.add_argument("--check", action="store_true", help="Request the compatible launcher's dry run.")
+
+    throughput = commands.add_parser("throughput", help="Compare matched Matrix, TRL and Megatron Bridge timings.")
+    throughput.add_argument("measurements", type=Path)
+    throughput.add_argument("--output", type=Path)
 
     safety = commands.add_parser("safety", help="Replay a JSON policy suite without external calls.")
     safety.add_argument("suite", type=Path)
@@ -266,6 +271,8 @@ def _dispatch(args: argparse.Namespace) -> int:
         _emit(build_kubernetes_job(request), args.output)
     elif args.command == "launch":
         return _launch(args)
+    elif args.command == "throughput":
+        _emit(compare_throughput(args.measurements), args.output)
     elif args.command == "safety":
         report = redteam(args.suite) if args.red_team else replay(args.suite)
         if args.dashboard:

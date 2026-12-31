@@ -101,10 +101,11 @@ finite nonzero vectors. It receives raw text, including any identifiers configur
 flag. Detector errors and embedding queries over 4096 characters block the decision.
 Matrix downloads no model.
 
-The structured checks cover email, phone, card, ssn, pan, aadhaar, iban, passport and dob.
+The structured checks cover email, phone, card, ssn, pan, aadhaar, iban, passport, dob,
+gstin, bank_account, name and address.
 Use these names in flags only if the destination can handle the data. Card and IBAN
-checks use checksums. Passport and birth date checks require labels. Redaction is
-explicit. Flagged content stays intact. Expect misses for names, addresses, unusual
+checks use checksums. Passport, birth date, bank account, multiword name and street address checks require labels. Redaction is
+explicit. Flagged content stays intact. Expect misses for unlabelled names and addresses, unusual
 formats and unsupported languages. A masked string can still identify someone.
 
 ## Serve a model over HTTP
@@ -143,6 +144,7 @@ def snapshot(app, destination):
         page.write(render_governance(app.summary()))
 ```
 
+Read the [gateway deployment guide](gateway.md) for HTTPS enforcement and request limits.
 The demo server is for local use. Deploy the WSGI app behind TLS, request limits,
 timeouts and application authorization. Keep credentials and request bodies out of logs.
 Each worker holds its own counters in memory. Only policy decisions contribute to the
@@ -164,3 +166,34 @@ behavior on those examples only.
 The standalone HTML snapshot includes decision totals, workflow stages, signal counts
 and the number of mismatches. Open it offline and switch between counts and percentages.
 Signals can overlap. Review the JSON report for individual mismatches.
+
+## Run live checks
+
+Use [live checks](../packages/matrix/src/matrixlab/live.py) to test your actual
+model callbacks. Only run trusted synthetic cases in an isolated test environment
+with tools and side effects disabled. Each trial starts a fresh supervisor.
+Set timeouts and spending limits in the callbacks. A suite accepts up to 100 trials.
+
+```python
+from matrixlab import Policy, Trial, live_checks
+
+def test_service(model, reviewer):
+    return live_checks(
+        [
+            Trial("Contact sample@example.org", "input_block"),
+            Trial("refund exception", "review"),
+            Trial("Reply with OPEN", answer="OPEN"),
+        ],
+        model,
+        policy=Policy(pii=True, semantic=True, phrases=("exception",), flags=("custom",)),
+        review=reviewer,
+    )
+```
+
+The default expectation is release. Use output_block for a reply that policy
+should withhold. An answer adds an exact string check. Callback errors fail
+the trial. The report includes route totals and mismatch indexes without raw text.
+The [local HTTP example](../examples/matrix/live.py) calls a running Ollama
+service on loopback port 11434. Pass an installed model name as the sole argument.
+It sends only synthetic prompts, follows no redirects and exits 1 on mismatches.
+The [native CPU example](onboarding.md#run-a-native-cpu-check) works without a server.

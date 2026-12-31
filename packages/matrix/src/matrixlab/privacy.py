@@ -10,13 +10,27 @@ _PATTERNS = (
     ("phone", r"(?<!\w)(\+\d(?:[ ().-]{0,3}\d){7,14}|\(?\d{3}\)?[ .-]?\d{3}[ .-]?\d{4}|\d{5}[ -]\d{5})(?!\w)"),
     ("card", r"(?<!\d)(\d(?:[ -]?\d){12,18})(?!\d)"),
     ("ssn", r"(?<!\d)(\d{3}-\d{2}-\d{4})(?!\d)"),
+    ("ssn", r"""\b(?:ssn|social[ _]security[ _]number)["' #:=.-]{1,8}(\d{3} ?\d{2} ?\d{4})(?!\d)"""),
     ("pan", r"\b([a-z]{5}\d{4}[a-z])\b"),
     ("aadhaar", r"(?<!\d)(?<!\d{4}[ -])([2-9]\d{3}[ -]?\d{4}[ -]?\d{4})(?!\d|[ -]\d{4})"),
     ("iban", r"\b(?=([a-z]{2}\d{2}(?: ?[a-z0-9]){11,30})\b)"),
-    ("passport", r"\bpassport(?: (?:number|no\.?))?[ #:=-]{1,8}([a-z0-9]{6,12})\b"),
+    ("passport", r"\bpassport(?: (?:number|no\.?))?[ #:=-]{1,8}((?=[a-z]{0,11}\d)[a-z0-9]{6,12})\b"),
     ("dob", r"\b(?:dob|date of birth)[ :=-]{1,8}(\d{1,4}[./-]\d{1,2}[./-]\d{1,4})\b"),
+    ("gstin", r"\b(\d{2}[a-z]{5}\d{4}[a-z][1-9a-z]z[a-z0-9])\b"),
+    (
+        "bank_account",
+        r"""\b(?:bank[ _]account(?:[ _](?:number|no\.?))?|account[ _](?:number|no\.?))["' #:=.-]{1,8}(\d(?:[ -]?\d){7,19})(?!\d)""",
+    ),
+    (
+        "name",
+        r"""(?:^|[\n,;{]) ?["']?(?:(?:full|customer|patient|recipient|legal)[ _])?name["']? ?[:=] ?["']?([^,;:"\n{}]{2,120})(?=$|[,;:"\n}])""",
+    ),
+    (
+        "address",
+        r"""(?:^|[\n,;{]) ?["']?(?:(?:home|street|mailing|postal|shipping|billing|residential)[ _])?address["']? ?[:=] ?["']?([^;:"\n{}]{4,240})(?=$|[;:"\n}])""",
+    ),
 )
-PII_KINDS = tuple(name for name, _ in _PATTERNS)
+PII_KINDS = tuple(dict.fromkeys(name for name, _ in _PATTERNS))
 _rules = tuple(
     (name, re.compile(pattern, re.I if name == "email" else re.I | re.ASCII)) for name, pattern in _PATTERNS
 )
@@ -53,9 +67,11 @@ def _fold(text: str) -> tuple[str, list[int] | None]:
             continue
         for c in unicodedata.normalize("NFKC", char):
             if c.isspace():
-                if chars and chars[-1] == " ":
+                c = "\n" if c in "\r\n" else " "
+                if chars and chars[-1] in (" ", "\n"):
+                    if c == "\n":
+                        chars[-1] = "\n"
                     continue
-                c = " "
             chars.append(str(unicodedata.decimal(c, c)))
             offsets.append(index)
     return "".join(chars), offsets
@@ -63,9 +79,17 @@ def _fold(text: str) -> tuple[str, list[int] | None]:
 
 def _matches(text: str) -> Iterator[tuple[int, int, str]]:
     value, offsets = _fold(text)
+    flat = value.replace("\n", " ")
     for name, rule in _rules:
-        for match in rule.finditer(value):
+        for match in rule.finditer(value if name in ("name", "address") else flat):
             start, end = match.span(1)
+            if name == "name":
+                if not all(c.isalpha() or unicodedata.category(c).startswith("M") or c in " .'-’" for c in match[1]):
+                    continue
+                if len(match[1].split()) < 2:
+                    continue
+            if name == "address" and not (any(c.isdigit() for c in match[1]) and any(c.isalpha() for c in match[1])):
+                continue
             if name == "card" and not _luhn(match[1]):
                 continue
             if name == "iban":
