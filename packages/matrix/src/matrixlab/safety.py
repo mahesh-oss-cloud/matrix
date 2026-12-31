@@ -76,8 +76,8 @@ class Blocked(PermissionError):
 class Supervisor:
     """Share one supervisor across agents in a single workflow."""
 
-    def __init__(self, policy: Policy = Policy()):
-        self._policy = policy
+    def __init__(self, policy: Policy | None = None):
+        self._policy = Policy() if policy is None else policy
         self._lock = Lock()
         self._steps = 0
         self._counts: Counter[str] = Counter()
