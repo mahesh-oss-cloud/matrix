@@ -1,39 +1,49 @@
 <!-- Modified for Matrix; upstream: whitecircle/halo. -->
 # Matrix
 
-Open-source runtime safety and post-training for AI applications. Check what agents can do, test policies locally and train language and multimodal models.
+**Matrix is a Python SDK and CLI for enforcing agent policies and testing model releases.**
 
-[Runtime safety](human-docs/safety.md) · [Try a release check](#try-a-support-ticket-release-check) · [Quick start](#quick-start) · [Matrix SDK](human-docs/matrix.md) · [Training methods](human-docs/training-methods/README.md) ·
-[Examples](examples/) · [Technical reference](agent-docs/README.md) · [Contributing](CONTRIBUTING.md)
+A support agent says a refund went through. The ticket still says *pending review*.
+Matrix can check the reply against your ticket system and block it before the customer sees it.
 
-[![Matrix launch video showing how to check a dataset and plan a training run](human-docs/assets/matrix-launch.jpg)](https://github.com/mahesh-oss-cloud/matrix/raw/refs/heads/main/human-docs/assets/matrix-launch.mp4)
+[Run the demo](#try-runtime-safety) · [Compare two models](#try-a-support-ticket-release-check) · [Install the SDK](#quick-start) · [Training methods](human-docs/training-methods/README.md) · [Contribute](CONTRIBUTING.md)
 
-[Watch the launch video](https://github.com/mahesh-oss-cloud/matrix/raw/refs/heads/main/human-docs/assets/matrix-launch.mp4) (40 seconds, 8.7 MB MP4). The demo uses synthetic data and a simulated training run.
+## What Matrix adds
 
-<details>
-<summary>Try the demo on your laptop with Python 3.12 or newer</summary>
+This repository is a fork of [Halo](https://github.com/whitecircle/halo), which provides the distributed
+training engine. Matrix adds a [separate Python package](packages/matrix/) that runs these checks
+without importing the engine. You can use it with a model you already serve.
 
-Run these commands in a Bash shell. You don't need a GPU, a model download or any Python packages.
+| Check | How it works | Code |
+| --- | --- | --- |
+| Can this agent call this tool? | Check tool permissions and remaining steps before dispatch. | [Supervisor](packages/matrix/src/matrixlab/safety.py) |
+| Is this reply supported by a record? | Supply a verifier that compares the proposed answer with trusted data. | [Working example](examples/matrix/supervise.py) |
+| Did a release break a previously correct answer? | Pair saved predictions by ID and flag regressions even when accuracy stays flat. | [Evaluator](packages/matrix/src/matrixlab/evaluation.py) |
+| Did training data reach the holdout? | Check for shared prompts, account IDs or identical media bytes across splits. | [Split audit](packages/matrix/src/matrixlab/audit.py) |
+
+## Try runtime safety
+
+Run the [refund example](examples/matrix/supervise.py) with Python 3.12 or newer in Bash.
+It uses synthetic tickets and local callbacks. No GPU, model download or API key is required.
 
 ```bash
 git clone --depth 1 https://github.com/mahesh-oss-cloud/matrix.git
 cd matrix
-PYTHONPATH=packages/matrix/src python3 -m matrixlab dataset human-docs/assets/missing-image.jsonl
+PYTHONPATH=packages/matrix/src python3 examples/matrix/supervise.py
 ```
 
-One of the 1,024 synthetic examples points to a missing image. Matrix reports
-`missing_media_file` at `images[0]` on [line 482](human-docs/assets/missing-image.jsonl#L482)
-and exits with status 1. That's the expected result. You can use the same exit code to stop a
-CI job before it allocates a GPU.
+The first three lines show a request routed to review, a rejected payment claim and
+a suspicious instruction stopped before the model call.
 
-</details>
+```text
+pending review
+output blocked by unverified
+input blocked by injection
+```
 
-If you'd use this check on your next training run, star Matrix to find it again.
-
-Matrix is an independent derivative of [Halo by White Circle](https://github.com/whitecircle/halo),
-based on Halo 1.3.2 at commit `f8424d3e40b592094a49a57fd72e05b75739a84f`.
-It uses the upstream training engine and adds a Matrix-native control plane for planning,
-launching, evaluating, recovering and monitoring post-training runs. It is not affiliated with White Circle.
+The final line contains decision counts. [Connect your own callbacks](human-docs/safety.md)
+or [run ten policy checks](examples/matrix/safety.json) with
+`PYTHONPATH=packages/matrix/src python3 -m matrixlab safety examples/matrix/safety.json`.
 
 ## Test a policy and open the dashboard
 
@@ -52,23 +62,6 @@ or [configure intent detection and redaction](human-docs/safety.md#check-intent-
 
 For real inference, run [live model checks](human-docs/safety.md#run-live-checks)
 or configure [HTTPS and gateway limits](human-docs/gateway.md).
-
-## Try runtime safety
-
-A support agent looks up a ticket. Matrix routes a refund exception to review, blocks a claim
-that disagrees with the ticket and stops a suspicious prompt before the model runs.
-
-Run the [local demo](examples/matrix/supervise.py) and [ten policy checks](examples/matrix/safety.json)
-from the repository root with Python 3.12 or newer. Both use synthetic data and run offline.
-
-```bash
-export PYTHONPATH=packages/matrix/src
-python3 examples/matrix/supervise.py
-python3 -m matrixlab safety examples/matrix/safety.json
-```
-
-The [SDK guide](human-docs/safety.md) covers enforcement, review routing, trusted verification
-and the limits of pattern matching.
 
 ## Try a support ticket release check
 
@@ -89,6 +82,28 @@ python3 -m matrixlab evaluate "$d/candidate.jsonl" --baseline "$d/baseline.jsonl
 The audit passes. The comparison exits with code 1 because line 3 of the candidate file lost
 an exact match. To see a data leak, replace `holdout.jsonl` with `leaky.jsonl` in the audit.
 [Set up these checks in CI](human-docs/matrix.md#check-for-training-data-in-the-holdout).
+
+## Check a multimodal dataset before training
+
+[![Matrix launch video showing how to check a dataset and plan a training run](human-docs/assets/matrix-launch.jpg)](https://github.com/mahesh-oss-cloud/matrix/raw/refs/heads/main/human-docs/assets/matrix-launch.mp4)
+
+[Watch the launch video](https://github.com/mahesh-oss-cloud/matrix/raw/refs/heads/main/human-docs/assets/matrix-launch.mp4) (40 seconds, 8.7 MB MP4). The demo uses synthetic data and a simulated training run.
+
+<details>
+<summary>Reproduce the missing-image check from your checkout</summary>
+
+Run this command from the repository root in Bash. You don't need a GPU, a model download or any Python packages.
+
+```bash
+PYTHONPATH=packages/matrix/src python3 -m matrixlab dataset human-docs/assets/missing-image.jsonl
+```
+
+One of the 1,024 synthetic examples points to a missing image. Matrix reports
+`missing_media_file` at `images[0]` on [line 482](human-docs/assets/missing-image.jsonl#L482)
+and exits with status 1. That's the expected result. You can use the same exit code to stop a
+CI job before it allocates a GPU.
+
+</details>
 
 ## What you can train
 
@@ -188,6 +203,7 @@ interfaces; their upstream prebuilt images and published package are not Matrix 
 | Guide | What it covers |
 | --- | --- |
 | [Start here](human-docs/README.md) | Installation, configuration and training guides |
+| [Runtime safety](human-docs/safety.md) | Tool permissions, review routing, verification and live tests |
 | [Matrix SDK and CLI](human-docs/matrix.md) | Memory planning, evaluation, monitoring and cloud job export |
 | [Choosing a method](human-docs/choosing-a-method.md) | Data requirements and objectives |
 | [CLI](human-docs/cli.md) | Training, inference and data/checkpoint tools |
@@ -225,7 +241,9 @@ extend evaluation to task-specific metrics, and improve first-time multimodal ru
 
 ## Acknowledgments
 
-Matrix retains engineering from its upstream project and builds on open-source work, in particular:
+Matrix is based on [Halo 1.3.2](https://github.com/whitecircle/halo) at commit
+`f8424d3e40b592094a49a57fd72e05b75739a84f`. Matrix is independent of White Circle.
+The project also builds on the following open-source work.
 
 - **[Hugging Face](https://huggingface.co)**: Transformers, TRL, Accelerate, Datasets, and PEFT.
 - **[Liger Kernel](https://github.com/linkedin/Liger-Kernel)**: fused cross-entropy, SwiGLU, and RMSNorm.

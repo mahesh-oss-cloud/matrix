@@ -1,8 +1,10 @@
 # Matrix SDK and CLI
 
-Matrix is the host-side interface for preparing, evaluating and operating LLM and multimodal
-training runs. It is a separate, dependency-free Python package; it does not import the GPU
-training engine. The existing engine imports, recipes and container tags remain compatible.
+Use the `matrixlab` Python SDK to [enforce agent permissions](safety.md) and the
+`matrix` CLI to [check a model release](../README.md#try-a-support-ticket-release-check).
+Both ship in [one package](../packages/matrix/) with no runtime dependencies.
+The package also helps plan and monitor training runs. Training uses the separate
+GPU engine included in this fork.
 
 ## Install
 
