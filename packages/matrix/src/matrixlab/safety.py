@@ -136,13 +136,18 @@ class Supervisor:
                     match = None
                 if match is not False:
                     reasons.append("semantic" if match is True else "detector_error")
-        if (
-            stage == "output"
-            and self._policy.require_verification
-            and verified is not True
-            and (any(r not in self._policy.flags for r in reasons) or verify is None or verify(text) is not True)
-        ):
-            reasons.append("unverified")
+        if stage == "output" and self._policy.require_verification and verified is not True:
+            if verify is None or any(r not in self._policy.flags for r in reasons):
+                reasons.append("unverified")
+            else:
+                try:
+                    verdict = verify(text)
+                except Exception:
+                    # A failed lookup must block even when negative verdicts only flag.
+                    reasons.append("verifier_error")
+                else:
+                    if verdict is not True:
+                        reasons.append("unverified")
         with self._lock:
             if stage in ("input", "tool", "handoff"):
                 self._steps += 1

@@ -1,4 +1,5 @@
 import json
+import runpy
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import Mock
@@ -112,3 +113,39 @@ def test_final_granted_step_can_return():
     assert guard.tool("agent", "read", "ticket", {"read": lambda _: "open"}) == "open"
     with pytest.raises(Blocked):
         guard.enforce("handoff", "new task")
+
+
+@pytest.mark.parametrize("flags", [(), ("unverified",)])
+def test_verifier_exception_records_a_hard_block(flags):
+    guard = Supervisor(Policy(require_verification=True, flags=flags))
+    verify = Mock(side_effect=TimeoutError("private lookup details"))
+    with pytest.raises(Blocked) as caught:
+        guard.call("status", lambda _: "private reply", verify=verify)
+
+    verify.assert_called_once_with("private reply")
+    assert caught.value.decision.reasons == ("verifier_error",)
+    assert caught.value.__context__ is None
+    assert "private" not in str(caught.value)
+    assert guard.summary() == {"steps": 1, "input": 1, "allow": 1, "output": 1, "block": 1, "verifier_error": 1}
+    assert guard.check("output", "retry", verify=lambda _: True).action == "allow"
+
+
+def test_verifier_short_circuit_and_negative_verdict():
+    guard = Supervisor(Policy(require_verification=True, flags=("unverified",)))
+    verify = Mock(return_value=False)
+    assert guard.check("output", "trusted", verified=True, verify=verify).action == "allow"
+    assert guard.check("output", "private@example.org", verify=verify).action == "block"
+    verify.assert_not_called()
+    assert guard.check("output", "unsupported", verify=verify).action == "flag"
+    verify.assert_called_once_with("unsupported")
+    with pytest.raises(ValueError):
+        Policy(flags=("verifier_error",))
+
+
+def test_verification_example(capsys):
+    script = Path(__file__).resolve().parents[3] / "examples/matrix/verification.py"
+    runpy.run_path(str(script), run_name="__main__")
+    rows = capsys.readouterr().out.splitlines()
+    assert len(rows) == 6
+    assert "other ticket,allow,unverified" in rows
+    assert "timeout,verifier_error,verifier_error" in rows

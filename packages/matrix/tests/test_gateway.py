@@ -156,3 +156,18 @@ def test_capacity_and_release():
     assert _request(app)[0] == 502
     model.side_effect = slow
     assert _request(app)[0] == 200
+
+
+def test_verifier_outage_and_negative_verdict_have_different_statuses():
+    app = Gateway(
+        lambda _: "paid",
+        token=_TOKEN,
+        policy=Policy(require_verification=True),
+        verify=Mock(side_effect=[TimeoutError("private"), False, True]),
+    )
+    assert _request(app) == (502, {"error": "provider_failure"})
+    assert _request(app) == (403, {"error": "policy_denied"})
+    assert _request(app) == (200, {"reply": "paid"})
+    counts = app.summary()
+    assert counts["output"] == 3 and counts["block"] == 2
+    assert counts["verifier_error"] == counts["unverified"] == 1

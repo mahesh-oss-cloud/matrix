@@ -28,6 +28,7 @@ _REASONS = (
     ("bank_account", "Bank account"),
     ("gstin", "GSTIN"),
     ("custom", "Custom phrase"),
+    ("verifier_error", "Verifier failure"),
     ("unverified", "Unverified reply"),
     ("step_limit", "Step limit"),
     ("unauthorized", "Unauthorized tool"),

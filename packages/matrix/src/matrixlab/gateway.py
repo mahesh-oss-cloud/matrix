@@ -136,6 +136,8 @@ class Gateway:
         try:
             reply = guard.call(prompt, self._primary, review=self._review, verify=self._verify)
         except Blocked:
+            if guard.summary().get("verifier_error"):
+                return respond("502 Bad Gateway", error="provider_failure")
             return respond("403 Forbidden", error="policy_denied")
         except Exception:
             return respond("502 Bad Gateway", error="provider_failure")
