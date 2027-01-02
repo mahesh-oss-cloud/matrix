@@ -31,3 +31,8 @@ def test_empty_summary():
     html = render_governance({})
     assert "0 policy decisions" in html and "No matches recorded" in html
     assert "0.0%" not in html
+
+
+def test_verifier_outage_appears_in_active_signals():
+    html = render_governance({"output": 1, "block": 1, "verifier_error": 1})
+    assert "Verifier failure" in html.split("<details>")[0]

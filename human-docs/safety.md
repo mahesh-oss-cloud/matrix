@@ -40,6 +40,22 @@ authorized to receive the flagged data. A verifier must return True for each app
 reply when verification is required. Use trusted records for the comparison. This example
 checks one status field. It cannot establish factual accuracy for free-form answers.
 
+## Verifier failures
+
+With `require_verification=True`, the host can skip the lookup by passing `verified=True`
+to `check` or `enforce` for an output it has already verified. Otherwise, a missing
+verifier or any return value other than
+the boolean `True` produces `unverified`. You can configure that reason to flag.
+A verifier that raises an ordinary exception produces `verifier_error` and always
+blocks the reply. Set a timeout on the lookup itself. Matrix calls it synchronously.
+
+`check` returns the decision. `enforce` and `call` raise `Blocked` instead of propagating
+the verifier exception. To distinguish a lookup failure from a negative verdict,
+catch `Blocked as exc` and look for `verifier_error` in `exc.decision.reasons`.
+The gateway returns HTTP 502 for a lookup failure and 403 for a policy denial.
+Live checks report a lookup failure as `callback_error` even when a test expects a
+blocked output. The summary counts verifier failures separately.
+
 ## Set the boundaries
 
 - Call guard.file(data) on bytes before using an upload. It returns UTF-8 text.

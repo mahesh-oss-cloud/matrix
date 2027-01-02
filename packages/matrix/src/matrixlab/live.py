@@ -61,7 +61,7 @@ def live_checks(
         except Exception:
             actual = "callback_error"
         summary = guard.summary()
-        if actual in ("input_block", "output_block") and not summary.get("block"):
+        if summary.get("verifier_error") or (actual in ("input_block", "output_block") and not summary.get("block")):
             actual = "callback_error"
         if summary.get("invalid_text"):
             actual = "invalid_text"

@@ -45,6 +45,21 @@ The final line contains decision counts. [Connect your own callbacks](human-docs
 or [run ten policy checks](examples/matrix/safety.json) with
 `PYTHONPATH=packages/matrix/src python3 -m matrixlab safety examples/matrix/safety.json`.
 
+### Would another ticket pass your refund check?
+
+Run the [verifier comparison](examples/matrix/verification.py) from the same checkout.
+
+```bash
+PYTHONPATH=packages/matrix/src python3 examples/matrix/verification.py
+```
+
+Both verifiers see the same proposed reply, `paid`. In the `other ticket` case,
+ticket 42 is pending and ticket 43 shows a completed payment. Searching all records
+accepts the reply for ticket 42. Checking its own record blocks the reply.
+The script checks ten decisions across five synthetic cases and exits with an error
+on a mismatch. The [verification guide](human-docs/safety.md#verifier-failures)
+explains the timeout row.
+
 ## Test a policy and open the dashboard
 
 Run the [governance suite](examples/matrix/governance.json) with Python 3.12 or newer.

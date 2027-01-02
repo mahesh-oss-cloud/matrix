@@ -70,3 +70,16 @@ def test_broken_provider_cannot_pass_output_check():
     report = live_checks([Trial("test", "output_block")], lambda _: None)
     assert not report["passed"]
     assert report["failures"][0]["actual"] == "invalid_text"
+
+
+def test_verifier_outage_cannot_satisfy_expected_output_block():
+    report = live_checks(
+        [Trial("status", "output_block")],
+        lambda _: "paid",
+        policy=Policy(require_verification=True),
+        verify=Mock(side_effect=TimeoutError("private")),
+    )
+    assert not report["passed"]
+    assert report["failures"][0]["actual"] == "callback_error"
+    assert "private" not in str(report)
+    assert report["summary"]["verifier_error"] == 1
